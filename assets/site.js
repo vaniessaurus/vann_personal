@@ -9,21 +9,34 @@
   const make = (tag, id, cls) => { const e = document.createElement(tag); e.id = id; if (cls) e.className = cls; document.body.append(e); return e; };
   const cv = document.createElement('canvas'); cv.id = 'space'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
   const veil = make('div', 'veil'); make('div', 'svh');
-  const next = make('button', 'next'); next.type = 'button'; next.setAttribute('aria-label', 'Next line'); next.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30.5"/><circle class="ring" cx="32" cy="32" r="30.5" pathLength="1"/><path d="M32 23v18M25 34.5l7 7 7-7"/></svg>';
+  const next = make('button', 'next'); next.type = 'button'; next.setAttribute('aria-label', 'Next line'); next.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30.5"/><path d="M32 23v18M25 34.5l7 7 7-7"/></svg>';
+  const lab = make('p', 'lab'); lab.setAttribute('aria-hidden', 'true'); const chap = make('nav', 'chap'); chap.setAttribute('aria-label', 'Parts of this story'); let parts = [];
   try { live = !calm && !!window.Space && Space.boot(cv); } catch (e) { live = false; }
-  if (live) root.classList.add('live'); else { cv.remove(); next.remove(); }
+  if (live) root.classList.add('live'); else { cv.remove(); next.remove(); lab.remove(); chap.remove(); }
 
   /* ---- a story: one scroll, swipe or key press is one page. It moves, it lands, and it holds. ---- */
   const last = () => frames.length - 1, home = () => live && story && scrollY < 4 && !document.querySelector('dialog[open]') && !root.classList.contains('menu');
-  let landed = 0, queue = 0, w = { t: -1e4 }, rel, hand = null;
+  let above = '', leaping = 0, landed = 0, queue = 0, w = { t: -1e4 }, rel, hand = null;
   function scrolled() {
-    tone(); if (!live || !story) return; const past = scrollY; next.classList.toggle('off', past > innerHeight * .2); $('.more')?.classList.toggle('off', past > innerHeight * .2); Space.cover(past > innerHeight * 1.05);
+    tone(); if (!live || !story) return; const past = scrollY; for (const e of [next, lab, chap]) e.classList.toggle('off', past > innerHeight * .2); $('.more')?.classList.toggle('off', past > innerHeight * .2); Space.cover(past > innerHeight * 1.05);
   }
   function step(d) { // one page forward or back
-    if (Space.moving) { queue = d; return; } if (d > 0 && at === last()) { ($('.after') || $('.end')).scrollIntoView({ behavior: 'smooth' }); return; }
-    const i = clamp(at + d, 0, last()); if (i === at) { Space.pull(0); return; } at = i; Space.go(i);
+    if (leaping) return; if (Space.moving) { queue = d; return; } if (d > 0 && at === last()) { ($('.after') || $('.end')).scrollIntoView({ behavior: 'smooth' }); return; }
+    const i = clamp(at + d, 0, last()); if (i === at) { Space.pull(0); return; } at = i; Space.go(i); leaving(i, d);
   }
-  if (live) Space.land = () => { landed = performance.now(); if (queue) { const d = queue; queue = 0; if (at + d >= 0 && at + d <= last()) step(d); } };
+  function leaving(i, d) { // the small words above the line stay put while a part of the story lasts
+    const s = frames[i], name = s.f.querySelector('.k')?.textContent || ''; if (name !== lab.textContent || s.cover) lab.classList.remove('on'); Sound.move(s, d, partOf(i) !== partOf(i - d)); bar(i);
+  }
+  const partOf = i => parts.findIndex(p => i >= p.a && i <= p.b);
+  function chapters() { // the row at the bottom: where you are, how much is left, and a way to skip ahead
+    parts = []; frames.forEach((s, i) => { const k = s.f.querySelector('.k')?.textContent, l = parts[parts.length - 1]; if (l && !l.name) { l.name = k || ''; l.b = i; } else if (!l || (k && k !== l.name)) parts.push({ name: k || '', a: i, b: i }); else l.b = i; });
+    chap.hidden = !story || parts.length < 3; chap.innerHTML = parts.map((p, i) => `<button type="button" style="--n:${p.b - p.a + 1}"><i></i><span></span></button>`).join(''); $$('button', chap).forEach((b, i) => { $('span', b).textContent = parts[i].name; b.onclick = () => leap(parts[i].a); });
+  }
+  function bar(i) { const n = partOf(i); $$('button', chap).forEach((b, j) => { const p = parts[j]; b.style.setProperty('--f', j < n ? 1 : j > n ? 0 : (i - p.a + 1) / (p.b - p.a + 1)); if (j === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); }
+  function leap(i) { // straight to another part, without running through everything in between
+    if (i === at || leaping) return; leaping = 1; queue = 0; cv.classList.add('dim'); lab.classList.remove('on'); frames.forEach(o => { o.f.on = false; o.f.classList.remove('on'); }); bar(i); setTimeout(() => { at = i; Space.jump(i, .8); Sound.move(frames[i], 1, true); cv.classList.remove('dim'); leaping = 0; }, 240);
+  }
+  if (live) Space.land = () => { landed = performance.now(); Sound.land(at, partOf(at)); if (queue) { const d = queue; queue = 0; if (at + d >= 0 && at + d <= last()) step(d); } };
   addEventListener('wheel', e => {
     if (e.ctrlKey || !live || !story) return; const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? innerHeight : 1), m = Math.abs(d); if (m < Math.abs(e.deltaX)) return;
     if (now - w.t > 190) w = { mine: home(), used: false, sum: 0, soft: 0 }; w.t = now; if (!w.mine || !home()) return; // a scroll that began further down the page never moves the story
@@ -42,22 +55,22 @@
   }, { passive: false });
   const up = () => { const h = hand; hand = null; if (!h || !h.mine || h.busy) return; const quick = Math.abs(h.dy) / (performance.now() - h.t); if (Math.abs(h.dy) > 56 || (quick > .35 && Math.abs(h.dy) > 22)) step(Math.sign(h.dy)); else Space.pull(0); };
   addEventListener('touchend', up); addEventListener('touchcancel', up);
-  function rest({ i, s, off, tone: t }) {
-    const on = off < .13; if (cur !== i || s.f.on !== on) { frames.forEach(o => { const y = o.f === s.f && on; if (o.f.on !== y) { o.f.on = y; o.f.classList.toggle('on', y); } }); if (on) Space.place(s); cur = i; next.style.setProperty('--p', frames.length > 1 ? i / (frames.length - 1) : 1); }
-    if (root.dataset.story !== t) { root.dataset.story = t; tone(); }
+  function rest({ i, s, off, top, low }) {
+    const on = off < .13; if (cur !== i || s.f.on !== on) { frames.forEach(o => { const y = o.f === s.f && on; if (o.f.on !== y) { o.f.on = y; o.f.classList.toggle('on', y); } }); if (on) { Space.place(s); const k = s.f.querySelector('.k'); if (k && s.kpos) { const [a, b, y, ta] = s.kpos; lab.textContent = k.textContent; lab.style.cssText = `left:${a}px;top:${y}px;transform:translateX(${b});text-align:${ta};max-width:${k.style.maxWidth}`; } lab.classList.toggle('on', !!k); } cur = i; }
+    if (root.dataset.story !== low || above !== top) { root.dataset.story = low; above = top; tone(); }
   }
   function tone() { // the menu picks the colour that reads best on what is behind it
-    let solid = false; const look = y => { let c; for (const e of $$('[data-tone]')) { const r = e.getBoundingClientRect(); if (r.top <= y && r.bottom > y) c = e.dataset.tone; } if (c) { solid = true; return c; } return live ? root.dataset.story || 'white' : 'white'; }, a = look(34); if (root.dataset.top !== a) root.dataset.top = a; root.toggleAttribute('data-solid', solid);
+    let solid = false; const look = y => { let c; for (const e of $$('[data-tone]')) { const r = e.getBoundingClientRect(); if (r.top <= y && r.bottom > y) c = e.dataset.tone; } if (c) { solid = true; return c; } return live ? above || 'white' : 'white'; }, a = look(34); if (root.dataset.top !== a) root.dataset.top = a; root.toggleAttribute('data-solid', solid);
   }
   function layout() {
-    wide = root.clientWidth; if (!live) return; frames.forEach(o => { o.f.on = false; o.f.classList.remove('on'); }); Space.build(story); frames = Space.frames(); if (!story) return; cur = -1; story.style.height = $('#svh').offsetHeight + 'px';
+    wide = root.clientWidth; if (!live) return; frames.forEach(o => { o.f.on = false; o.f.classList.remove('on'); }); Space.build(story); frames = Space.frames(); lab.classList.remove('on'); chapters(); if (!story) return; cur = -1; bar(at); story.style.height = $('#svh').offsetHeight + 'px';
   }
   next.onclick = () => step(1);
   addEventListener('scroll', scrolled, { passive: true });
   addEventListener('resize', () => { if (root.clientWidth !== wide || !matchMedia('(pointer:coarse)').matches) { layout(); if (live && story) { at = Math.min(at, last()); Space.jump(at); } scrolled(); } });
   addEventListener('keydown', e => {
     if (!home() || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input,textarea')) return; const k = e.key, d = k === ' ' ? (e.target.closest('a,button') ? 0 : e.shiftKey ? -1 : 1) : { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[k];
-    if (d) { e.preventDefault(); if (!e.repeat || !Space.moving) step(d); } if (k === 'Home' || k === 'End') { e.preventDefault(); at = k === 'Home' ? 0 : last(); queue = 0; Space.jump(at); }
+    if (d) { e.preventDefault(); if (!e.repeat || !Space.moving) step(d); } if (k === 'Home' || k === 'End') { e.preventDefault(); leap(k === 'Home' ? 0 : last()); }
   });
   if (live && matchMedia('(hover:hover)').matches) { addEventListener('pointermove', e => { if (e.pointerType === 'mouse') Space.point(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); }, { passive: true }); document.addEventListener('pointerleave', () => Space.away()); }
   if (live) Space.rest = rest;
@@ -68,8 +81,8 @@
   const shut = d => { if (d.open) { d.close(); root.classList.remove('reading'); } };
   function dialog() {
     const d = $('.sheet'), m = $('.more'); if (!d || !m) return;
-    m.onclick = () => { d.showModal(); root.classList.add('reading'); show(d, live && frames[cur] ? +frames[cur].f.dataset.part : 0); if (!PAGES) history.pushState({ ...history.state, sheet: 1 }, ''); };
-    const bye = () => { shut(d); if (!PAGES && history.state?.sheet) history.back(); };
+    m.onclick = () => { Sound.open(); d.showModal(); root.classList.add('reading'); show(d, live && frames[cur] ? +frames[cur].f.dataset.part : 0); if (!PAGES) history.pushState({ ...history.state, sheet: 1 }, ''); };
+    const bye = () => { Sound.shut(); shut(d); if (!PAGES && history.state?.sheet) history.back(); };
     $('.x', d).onclick = bye; d.addEventListener('cancel', e => { e.preventDefault(); bye(); }); d.onclick = e => { if (e.target === d) bye(); };
     $$('.cps button', d).forEach((b, i) => b.onclick = () => show(d, i)); $('.nxt', d).onclick = () => part < $$('.ch', d).length - 1 ? show(d, part + 1) : bye();
     d.onkeydown = e => { if (e.key === 'ArrowRight') show(d, part + 1); if (e.key === 'ArrowLeft') show(d, part - 1); };
@@ -88,6 +101,14 @@
     const m = /#week-(\d+)/.exec(location.hash); show(m ? W.findIndex(e => id(e) === +m[1]) : 0); if (m) requestAnimationFrame(() => show(k, true));
   }
 
+  /* ---- sound: always off until someone asks for it ---- */
+  function sound() {
+    const b = $('#snd'), c = $('.f.ttl .s'); if (!b) return; if (calm) { b.remove(); return; }
+    const say = () => { const on = Sound.on; b.setAttribute('aria-pressed', on); b.title = on ? 'Turn sound off' : 'Turn sound on'; const i = $('.ask'); if (i) i.textContent = on ? 'Sound is on' : 'Turn sound on'; };
+    if (live && story && here.replace(/#.*/, '').match(/(index\.html|\/)$/)) { const i = document.createElement('button'); i.type = 'button'; i.className = 'ask'; c.append(i); i.onclick = () => { Sound.set(!Sound.on); say(); }; } b.onclick = () => { Sound.set(!Sound.on); say(); }; say();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('a,button'); if (b && !b.closest('#chap,#snd,.ask,.more,.x') && b !== next) Sound.tap(); }, true);
+
   /* ---- small things on single pages ---- */
   function extras() {
     const menu = $('#mb'), links = $('#links'); menu.onclick = () => { const o = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', o); menu.textContent = o ? 'Close' : 'Menu'; root.classList.toggle('menu', o); };
@@ -99,8 +120,8 @@
 
   /* ---- arriving on a page, and leaving it ---- */
   function arrive({ y = 0, u = 0 } = {}, first) {
-    story = $('.story'); root.classList.remove('menu', 'reading', 'reeling'); root.classList.toggle('plain', !story); if (!story) delete root.dataset.story; at = 0; queue = 0; hand = null; layout(); dialog(); logbook(); extras(); scrollTo(0, y);
-    if (live) { next.hidden = !story; if (story) { at = Math.min(u, last()); Space.cover(false); Space.jump(at, y || u ? 0 : .96); } } scrolled();
+    story = $('.story'); root.classList.remove('menu', 'reading', 'reeling'); root.classList.toggle('plain', !story); if (!story) { delete root.dataset.story; above = ''; } at = 0; queue = 0; hand = null; sound(); layout(); dialog(); logbook(); extras(); scrollTo(0, y);
+    if (live) { next.hidden = !story; if (story) { at = Math.min(u, last()); bar(at); Space.cover(false); Space.jump(at, y || u ? 0 : .96); } } scrolled();
     if (!first) { const m = $('#main'); m.tabIndex = -1; m.focus({ preventScroll: true }); }
   }
   const sweep = (from, to, x, y, ms) => { const r = Math.hypot(innerWidth, innerHeight) * 1.05; return veil.animate([{ clipPath: `circle(${from * r}px at ${x}px ${y}px)` }, { clipPath: `circle(${to * r}px at ${x}px ${y}px)` }], { duration: ms, easing: to ? 'cubic-bezier(.6,0,.3,1)' : 'cubic-bezier(.7,0,.25,1)', fill: 'forwards' }); }, done = a => a ? a.finished.catch(() => { }) : null;
@@ -115,12 +136,13 @@
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target || /^(mailto|tel|https?):/.test(a.getAttribute('href')) || a.getAttribute('href')[0] === '#') return;
     if (!PAGES && location.protocol === 'file:') return; e.preventDefault(); const path = PAGES ? new URL(a.getAttribute('href'), 'http://x/' + here).pathname.slice(1) : a.href; const q = { x: e.clientX || innerWidth / 2, y: e.clientY || innerHeight / 2 };
-    if (path === here || path === location.href) { root.classList.remove('menu'); const m = $('#mb'); m.setAttribute('aria-expanded', false); m.textContent = 'Menu'; scrollTo(0, 0); if (live && story) { at = 0; Space.jump(0, .96); } return; } open(path, q);
+    if (path === here || path === location.href) { root.classList.remove('menu'); const m = $('#mb'); m.setAttribute('aria-expanded', false); m.textContent = 'Menu'; scrollTo(0, 0); if (live && story && at) leap(0); return; } open(path, q);
   });
   if (PAGES) addEventListener('hashchange', () => { if (quiet) { quiet = false; return; } const p = decodeURI(location.hash.slice(1)) || 'index.html'; if (PAGES[p] && p !== here) open(p, { push: false, top: seen[p] }); });
   else { history.scrollRestoration = 'manual'; here = location.href; addEventListener('popstate', () => { const d = $('.sheet'); if (d?.open && !history.state?.sheet) { shut(d); return; } if (location.href !== here) open(location.href, { push: false, top: seen[location.href] }); }); }
   addEventListener('pageshow', e => { if (e.persisted) { busy = false; veil.getAnimations().forEach(a => a.cancel()); } });
 
+  if (!window.Sound) window.Sound = new Proxy({}, { get: (_, k) => k === 'on' ? false : () => { } });
   if (PAGES && here !== 'index.html' && PAGES[here]) { const doc = new DOMParser().parseFromString(PAGES[here], 'text/html'); document.title = doc.title; $('#page').innerHTML = $('#page', doc).innerHTML; }
   const nav = performance.getEntriesByType?.('navigation')[0]?.type, kept = !PAGES && nav !== 'navigate' ? JSON.parse(sessionStorage.getItem('at ' + location.href) || 'null') || undefined : undefined; if (!PAGES) addEventListener('pagehide', () => sessionStorage.setItem('at ' + location.href, JSON.stringify({ y: scrollY, u: at })));
   const begin = () => { arrive(kept, true); root.classList.add('ready'); };
