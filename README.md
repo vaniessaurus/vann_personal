@@ -49,17 +49,19 @@ Everything is in `logbook.html`.
 
 1. Find `<article class="wk" id="week-19"`. Copy from there down to the next `</article>`, and paste it right below.
 2. In the copy, change `week-19` to `week-20`, `w19` to `w20` (it appears twice), and then the words.
-3. Near the top, find the line with `#week-19`. Copy it, paste it after itself, and change it to week 20.
-4. In `internship.html`, change `data-done="19"` to `data-done="20"`, and change "19 weeks written, 13 still to come."
+3. Each day has a big number beside it, written as `data-n="14"`. Change it to the new date.
+4. A supervisor's comment about one day looks like `<p class="say"><b>Supervisor’s Comment:</b> ...</p>`. Delete that line if a day has no comment.
+5. Near the top, find the line with `#week-19`. Copy it, paste it after itself, and change it to week 20.
+6. In `internship.html`, change `data-done="19"` to `data-done="20"`, and change "19 weeks written, 13 still to come."
 
 To give the logbook to a lecturer: open the page, click **Show all weeks**, then **Print or save as PDF**.
 
 ## How the big lines work
 
-Each big line looks like this:
+One scroll, swipe or key press moves one line, and it holds there. Each big line looks like this:
 
 ```html
-<article class="f" data-bg="orange" data-move="out" data-at="c">
+<article class="f" data-bg="orange" data-move="tide.write" data-at="c">
   <p class="k">Small words above</p>
   <p class="t">The big line.</p>
   <p class="s">Small words below</p>
@@ -68,8 +70,11 @@ Each big line looks like this:
 
 - `data-bg` is the colour: `white`, `black` or `orange`.
 - `data-at` is where it sits: `c` middle, `l` left, `r` right, `tl` `tr` top corners, `bl` `br` bottom corners.
-- `data-move` is how you travel there. `in` goes through the dot of the line before. `out` pulls back until the line before becomes the dot of this one. The others are `left`, `right`, `up`, `fall`, `floor`, `sky`, `east`, `west`, `corner`, `roll`, `unroll` and `behind`.
-- For `in` and `out`, the two lines need different colours.
+- `data-move` is how you travel there. Try not to use the same one twice on a page.
+  - These need a different colour from the line before: `in` (through the dot), `out` (pull back until the line before becomes the dot), `dots` (printed in dots), `bars` (columns rise), `tide` (a wave), `cut` (the page is sliced open), `card` (the old page is thrown away), `deal` (the new page is thrown in).
+  - `swap` needs the same colour: only the letters change.
+  - These turn or move the camera: `left`, `right`, `up`, `fall`, `floor`, `sky`, `east`, `west`, `corner`, `roll`, `unroll`, `behind`.
+- After a full stop, you can add how the letters arrive: `rise`, `gather`, `comb`, `bend`, `wave` (thin to bold), `lines` (from both sides) or `write` (the dot writes the line).
 - `data-weight` is how bold it is, from `0` (thin) to `1` (bold). Add `data-grow` to make it grow bolder as you arrive.
 
 The site also works with motion turned off: the lines become a normal page.

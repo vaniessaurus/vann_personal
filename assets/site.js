@@ -3,7 +3,7 @@
 (() => {
   const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], root = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, PAGES = window.PAGES, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-  let here = PAGES ? decodeURI(location.hash.slice(1)) || 'index.html' : location.pathname, story, frames = [], stops = [], cur = -1, idle, busy = false, live = false, wide = 0, end = 0;
+  let here = PAGES ? decodeURI(location.hash.slice(1)) || 'index.html' : location.pathname, story, frames = [], at = 0, cur = -1, busy = false, live = false, wide = 0;
 
   /* ---- the canvas and the parts that stay put while pages change ---- */
   const make = (tag, id, cls) => { const e = document.createElement(tag); e.id = id; if (cls) e.className = cls; document.body.append(e); return e; };
@@ -13,33 +13,52 @@
   try { live = !calm && !!window.Space && Space.boot(cv); } catch (e) { live = false; }
   if (live) root.classList.add('live'); else { cv.remove(); next.remove(); }
 
-  /* ---- a story: scrolling moves the camera ---- */
-  const base = () => story ? story.offsetTop : 0;
-  function where() { // how far along the story are we?
-    const y = clamp(scrollY - base(), 0, stops[stops.length - 1] || 0); let i = 0; while (i < stops.length - 2 && y >= stops[i + 1]) i++;
-    if (stops.length < 2) return 0; const f = clamp((y - stops[i]) / (stops[i + 1] - stops[i]), 0, 1); return i + clamp((f - .1) / .8, 0, 1);
-  }
+  /* ---- a story: one scroll, swipe or key press is one page. It moves, it lands, and it holds. ---- */
+  const last = () => frames.length - 1, home = () => live && story && scrollY < 4 && !document.querySelector('dialog[open]') && !root.classList.contains('menu');
+  let landed = 0, queue = 0, w = { t: -1e4 }, rel, hand = null;
   function scrolled() {
-    tone(); if (!live || !story) return; const past = scrollY - base() - end; next.classList.toggle('off', past > innerHeight * .25); $('.more')?.classList.toggle('off', past > innerHeight * .25); Space.cover(past > innerHeight * 1.05);
-    Space.to(where()); clearTimeout(idle); idle = setTimeout(() => Space.to(Math.round(where())), 150);
+    tone(); if (!live || !story) return; const past = scrollY; next.classList.toggle('off', past > innerHeight * .2); $('.more')?.classList.toggle('off', past > innerHeight * .2); Space.cover(past > innerHeight * 1.05);
   }
+  function step(d) { // one page forward or back
+    if (Space.moving) { queue = d; return; } if (d > 0 && at === last()) { ($('.after') || $('.end')).scrollIntoView({ behavior: 'smooth' }); return; }
+    const i = clamp(at + d, 0, last()); if (i === at) { Space.pull(0); return; } at = i; Space.go(i);
+  }
+  if (live) Space.land = () => { landed = performance.now(); if (queue) { const d = queue; queue = 0; if (at + d >= 0 && at + d <= last()) step(d); } };
+  addEventListener('wheel', e => {
+    if (e.ctrlKey || !live || !story) return; const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? innerHeight : 1), m = Math.abs(d); if (m < Math.abs(e.deltaX)) return;
+    if (now - w.t > 190) w = { mine: home(), used: false, sum: 0, soft: 0 }; w.t = now; if (!w.mine || !home()) return; // a scroll that began further down the page never moves the story
+    if (d > 0 && at === last() && !Space.moving && !w.used) { w.mine = false; return; } e.preventDefault();
+    if (Space.moving || now - landed < 260) { w.used = true; w.soft = w.soft ? w.soft * .7 + m * .3 : m; w.sum = 0; return; }
+    if (w.used) { // still the same push. Only a clearly new one counts, so a long flick can't skip a page
+      const fresh = m > w.soft * 2.2 + 18, notch = m > 60 && m === w.m && now - landed > 700; w.soft = w.soft * .7 + m * .3; w.m = m; if (!fresh && !notch) return; w.used = false; w.sum = 0;
+    }
+    w.m = m; w.sum += d; clearTimeout(rel); if (Math.abs(w.sum) >= 50) { w.used = true; w.soft = m; step(Math.sign(w.sum)); } else { Space.pull(w.sum / 50 * .07); rel = setTimeout(() => { w.sum = 0; Space.pull(0); }, 170); }
+  }, { passive: false });
+  addEventListener('touchstart', e => { hand = e.touches.length === 1 && home() && !e.target.closest('#nav') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now(), busy: Space.moving } : null; }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!hand) return; if (e.touches.length > 1) { hand = null; Space.pull(0); return; } const dy = hand.y - e.touches[0].clientY, dx = hand.x - e.touches[0].clientX;
+    if (!hand.mine) { if (Math.hypot(dx, dy) < 5) return; if (Math.abs(dx) > Math.abs(dy) || (!hand.busy && ((dy < 0 && !at) || (dy > 0 && at === last())))) { hand = null; return; } hand.mine = true; }
+    if (e.cancelable) e.preventDefault(); hand.dy = dy; if (!hand.busy) Space.pull(Math.sign(dy) * .2 * (1 - Math.exp(-Math.abs(dy) / 260)));
+  }, { passive: false });
+  const up = () => { const h = hand; hand = null; if (!h || !h.mine || h.busy) return; const quick = Math.abs(h.dy) / (performance.now() - h.t); if (Math.abs(h.dy) > 56 || (quick > .35 && Math.abs(h.dy) > 22)) step(Math.sign(h.dy)); else Space.pull(0); };
+  addEventListener('touchend', up); addEventListener('touchcancel', up);
   function rest({ i, s, off, tone: t }) {
     const on = off < .13; if (cur !== i || s.f.on !== on) { frames.forEach(o => { const y = o.f === s.f && on; if (o.f.on !== y) { o.f.on = y; o.f.classList.toggle('on', y); } }); if (on) Space.place(s); cur = i; next.style.setProperty('--p', frames.length > 1 ? i / (frames.length - 1) : 1); }
     if (root.dataset.story !== t) { root.dataset.story = t; tone(); }
   }
   function tone() { // the menu picks the colour that reads best on what is behind it
-    let solid = false; const at = y => { for (const e of $$('.after,.end,.log')) { const r = e.getBoundingClientRect(); if (r.top <= y && r.bottom > y) { solid = true; return e.dataset.tone || 'white'; } } return live ? root.dataset.story || 'white' : 'white'; }, a = at(34); if (root.dataset.top !== a) root.dataset.top = a; root.toggleAttribute('data-solid', solid);
+    let solid = false; const look = y => { let c; for (const e of $$('[data-tone]')) { const r = e.getBoundingClientRect(); if (r.top <= y && r.bottom > y) c = e.dataset.tone; } if (c) { solid = true; return c; } return live ? root.dataset.story || 'white' : 'white'; }, a = look(34); if (root.dataset.top !== a) root.dataset.top = a; root.toggleAttribute('data-solid', solid);
   }
   function layout() {
-    wide = root.clientWidth; if (!live) return; frames.forEach(o => { o.f.on = false; o.f.classList.remove('on'); }); stops = Space.build(story); frames = Space.frames(); if (!story) return; cur = -1; end = stops[stops.length - 1]; story.style.height = end + $('#svh').offsetHeight + 'px';
-  }
-  function step(d) { // one line forward or back
-    const i = clamp(Math.round(where()) + d, 0, stops.length - 1); if (d > 0 && Math.round(where()) === stops.length - 1) { const a = story.nextElementSibling; const e = $('.after,.end'); (e || a).scrollIntoView({ behavior: 'smooth' }); return; } scrollTo(0, base() + stops[i]);
+    wide = root.clientWidth; if (!live) return; frames.forEach(o => { o.f.on = false; o.f.classList.remove('on'); }); Space.build(story); frames = Space.frames(); if (!story) return; cur = -1; story.style.height = $('#svh').offsetHeight + 'px';
   }
   next.onclick = () => step(1);
   addEventListener('scroll', scrolled, { passive: true });
-  addEventListener('resize', () => { if (root.clientWidth !== wide || !matchMedia('(pointer:coarse)').matches) { const u = live && story ? Math.round(where()) : 0; layout(); if (live && story) { if (scrollY < base() + end) scrollTo(0, base() + stops[Math.min(u, stops.length - 1)]); Space.jump(Math.min(u, stops.length - 1)); } scrolled(); } });
-  addEventListener('keydown', e => { if (!live || !story || e.target.closest('input,textarea,dialog') || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return; if (scrollY > base() + end + 40) return; if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); } });
+  addEventListener('resize', () => { if (root.clientWidth !== wide || !matchMedia('(pointer:coarse)').matches) { layout(); if (live && story) { at = Math.min(at, last()); Space.jump(at); } scrolled(); } });
+  addEventListener('keydown', e => {
+    if (!home() || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input,textarea')) return; const k = e.key, d = k === ' ' ? (e.target.closest('a,button') ? 0 : e.shiftKey ? -1 : 1) : { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[k];
+    if (d) { e.preventDefault(); if (!e.repeat || !Space.moving) step(d); } if (k === 'Home' || k === 'End') { e.preventDefault(); at = k === 'Home' ? 0 : last(); queue = 0; Space.jump(at); }
+  });
   if (live && matchMedia('(hover:hover)').matches) { addEventListener('pointermove', e => { if (e.pointerType === 'mouse') Space.point(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); }, { passive: true }); document.addEventListener('pointerleave', () => Space.away()); }
   if (live) Space.rest = rest;
 
@@ -58,9 +77,11 @@
 
   /* ---- the logbook: one week at a time, or all of them ---- */
   function logbook() {
-    const b = $('.log'); if (!b) return; const W = $$('.wk', b), L = $$('.wks a', b), all = $('#all'), pv = $('#pv'), nw = $('#nw'), id = e => +e.id.slice(5); let k = 0, every = false;
+    const b = $('.log'); root.classList.remove('soft'); if (!b) return; const bar = () => root.style.setProperty('--nav', $('#nav').offsetHeight + 'px'); bar(); addEventListener('resize', bar); const row = $('.ws', b); for (let n = $$('a', row).length + 1; n <= +row.dataset.all; n++) { const i = document.createElement('i'); i.textContent = n; i.setAttribute('aria-hidden', 'true'); row.append(i); }
+    if (!calm && 'IntersectionObserver' in window) { root.classList.add('soft'); const o = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); o.unobserve(e.target); } }), { rootMargin: '0px 0px -7% 0px' }); $$('.wk .it,.wk .learn li,.wk .boss>*,.wk h3', b).forEach(e => o.observe(e)); }
+    const W = $$('.wk', b), L = $$('.wks a', b), all = $('#all'), pv = $('#pv'), nw = $('#nw'), id = e => +e.id.slice(5); let k = 0, every = false;
     const mark = () => { L.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); const s = $('.ws', b), a = L[k]; s.scrollTo({ left: a.offsetLeft - s.clientWidth / 2 + a.offsetWidth / 2, top: a.offsetTop - s.clientHeight / 2 + a.offsetHeight / 2, behavior: calm ? 'auto' : 'smooth' }); };
-    const show = (i, go) => { k = clamp(i, 0, W.length - 1); W.forEach((e, j) => e.hidden = !every && j !== k); $('.more-weeks', b).hidden = !every && k < W.length - 1; pv.textContent = k ? 'Week ' + id(W[k - 1]) : ''; nw.textContent = k < W.length - 1 ? 'Week ' + id(W[k + 1]) : ''; pv.hidden = every || !k; nw.hidden = every || k === W.length - 1; mark(); if (go) { const y = (every ? W[k] : $('.lb', b)).getBoundingClientRect().top + scrollY - (every ? 90 : 60); scrollTo({ top: y, behavior: calm || !every ? 'auto' : 'smooth' }); if (!PAGES) { history.replaceState(history.state, '', '#' + W[k].id); here = location.href; } } };
+    const show = (i, go) => { k = clamp(i, 0, W.length - 1); W.forEach((e, j) => e.hidden = !every && j !== k); $('.more-weeks', b).hidden = !every && k < W.length - 1; pv.textContent = k ? 'Week ' + id(W[k - 1]) : ''; nw.textContent = k < W.length - 1 ? 'Week ' + id(W[k + 1]) : ''; pv.hidden = every || !k; nw.hidden = every || k === W.length - 1; mark(); if (go) { const y = (every ? W[k] : $('.book', b)).getBoundingClientRect().top + scrollY - $('#nav').offsetHeight - $('.wks', b).offsetHeight + 1; scrollTo({ top: y, behavior: calm || !every ? 'auto' : 'smooth' }); if (!PAGES) { history.replaceState(history.state, '', '#' + W[k].id); here = location.href; } } };
     L.forEach((a, i) => a.onclick = e => { e.preventDefault(); show(i, true); }); pv.onclick = () => show(k - 1, true); nw.onclick = () => show(k + 1, true);
     all.onclick = () => { every = !every; all.setAttribute('aria-pressed', every); all.textContent = every ? 'Show one week' : 'Show all weeks'; b.classList.toggle('every', every); show(k, true); }; $('#print').onclick = () => print();
     const spy = () => { if (!b.isConnected) { removeEventListener('scroll', spy); return; } if (!every) return; let i = 0; W.forEach((e, j) => { if (e.getBoundingClientRect().top < innerHeight * .4) i = j; }); if (i !== k) { k = i; mark(); } }; addEventListener('scroll', spy, { passive: true });
@@ -77,15 +98,15 @@
   }
 
   /* ---- arriving on a page, and leaving it ---- */
-  function arrive(y = 0, first) {
-    story = $('.story'); root.classList.remove('menu', 'reading', 'reeling'); root.classList.toggle('plain', !story); if (!story) delete root.dataset.story; layout(); dialog(); logbook(); extras(); scrollTo(0, y);
-    if (live) { next.hidden = !story; if (story) { const u = where(); Space.cover(false); Space.jump(Math.round(u), y ? 0 : .96); } } scrolled();
+  function arrive({ y = 0, u = 0 } = {}, first) {
+    story = $('.story'); root.classList.remove('menu', 'reading', 'reeling'); root.classList.toggle('plain', !story); if (!story) delete root.dataset.story; at = 0; queue = 0; hand = null; layout(); dialog(); logbook(); extras(); scrollTo(0, y);
+    if (live) { next.hidden = !story; if (story) { at = Math.min(u, last()); Space.cover(false); Space.jump(at, y || u ? 0 : .96); } } scrolled();
     if (!first) { const m = $('#main'); m.tabIndex = -1; m.focus({ preventScroll: true }); }
   }
   const sweep = (from, to, x, y, ms) => { const r = Math.hypot(innerWidth, innerHeight) * 1.05; return veil.animate([{ clipPath: `circle(${from * r}px at ${x}px ${y}px)` }, { clipPath: `circle(${to * r}px at ${x}px ${y}px)` }], { duration: ms, easing: to ? 'cubic-bezier(.6,0,.3,1)' : 'cubic-bezier(.7,0,.25,1)', fill: 'forwards' }); }, done = a => a ? a.finished.catch(() => { }) : null;
   const seen = {};
-  async function open(path, { x = innerWidth / 2, y = innerHeight / 2, push = true, top = 0 } = {}) {
-    if (busy) return; busy = true; seen[here] = scrollY; let text = PAGES ? PAGES[path] : null; const cover = calm ? null : sweep(0, 1, x, y, 620);
+  async function open(path, { x = innerWidth / 2, y = innerHeight / 2, push = true, top } = {}) {
+    if (busy) return; busy = true; seen[here] = { y: scrollY, u: at }; let text = PAGES ? PAGES[path] : null; const cover = calm ? null : sweep(0, 1, x, y, 620);
     if (!text) { try { const r = await fetch(path); if (!r.ok) throw 0; text = await r.text(); } catch (e) { location.href = path; return; } }
     await done(cover); const doc = new DOMParser().parseFromString(text, 'text/html'); if (push && !PAGES) history.pushState({}, '', path); if (PAGES && decodeURI(location.hash.slice(1)) !== path) { quiet = true; location.hash = path; }
     here = path; document.title = doc.title; $('#page').innerHTML = $('#page', doc).innerHTML; if (matchMedia) root.style.scrollBehavior = 'auto'; arrive(top); busy = false; if (!calm) { const a = sweep(1, 0, innerWidth / 2, innerHeight / 2, 720); cover.cancel(); await done(a); a.cancel(); }
@@ -94,15 +115,15 @@
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target || /^(mailto|tel|https?):/.test(a.getAttribute('href')) || a.getAttribute('href')[0] === '#') return;
     if (!PAGES && location.protocol === 'file:') return; e.preventDefault(); const path = PAGES ? new URL(a.getAttribute('href'), 'http://x/' + here).pathname.slice(1) : a.href; const q = { x: e.clientX || innerWidth / 2, y: e.clientY || innerHeight / 2 };
-    if (path === here || path === location.href) { root.classList.remove('menu'); const m = $('#mb'); m.setAttribute('aria-expanded', false); m.textContent = 'Menu'; scrollTo(0, 0); return; } open(path, q);
+    if (path === here || path === location.href) { root.classList.remove('menu'); const m = $('#mb'); m.setAttribute('aria-expanded', false); m.textContent = 'Menu'; scrollTo(0, 0); if (live && story) { at = 0; Space.jump(0, .96); } return; } open(path, q);
   });
-  if (PAGES) addEventListener('hashchange', () => { if (quiet) { quiet = false; return; } const p = decodeURI(location.hash.slice(1)) || 'index.html'; if (PAGES[p] && p !== here) open(p, { push: false, top: seen[p] || 0 }); });
-  else { history.scrollRestoration = 'manual'; here = location.href; addEventListener('popstate', () => { const d = $('.sheet'); if (d?.open && !history.state?.sheet) { shut(d); return; } if (location.href !== here) open(location.href, { push: false, top: seen[location.href] || 0 }); }); }
+  if (PAGES) addEventListener('hashchange', () => { if (quiet) { quiet = false; return; } const p = decodeURI(location.hash.slice(1)) || 'index.html'; if (PAGES[p] && p !== here) open(p, { push: false, top: seen[p] }); });
+  else { history.scrollRestoration = 'manual'; here = location.href; addEventListener('popstate', () => { const d = $('.sheet'); if (d?.open && !history.state?.sheet) { shut(d); return; } if (location.href !== here) open(location.href, { push: false, top: seen[location.href] }); }); }
   addEventListener('pageshow', e => { if (e.persisted) { busy = false; veil.getAnimations().forEach(a => a.cancel()); } });
 
   if (PAGES && here !== 'index.html' && PAGES[here]) { const doc = new DOMParser().parseFromString(PAGES[here], 'text/html'); document.title = doc.title; $('#page').innerHTML = $('#page', doc).innerHTML; }
-  const nav = performance.getEntriesByType?.('navigation')[0]?.type, kept = !PAGES && nav !== 'navigate' ? +sessionStorage.getItem('y ' + location.href) || 0 : 0; if (!PAGES) addEventListener('pagehide', () => sessionStorage.setItem('y ' + location.href, scrollY));
+  const nav = performance.getEntriesByType?.('navigation')[0]?.type, kept = !PAGES && nav !== 'navigate' ? JSON.parse(sessionStorage.getItem('at ' + location.href) || 'null') || undefined : undefined; if (!PAGES) addEventListener('pagehide', () => sessionStorage.setItem('at ' + location.href, JSON.stringify({ y: scrollY, u: at })));
   const begin = () => { arrive(kept, true); root.classList.add('ready'); };
   Promise.race([Promise.all([document.fonts?.load('500 16px Onest'), live && Space.ready]), new Promise(r => setTimeout(r, 1200))]).then(begin, begin);
-  window.Site = { open, step, where, get cur() { return cur; }, get stops() { return stops; }, get here() { return here; }, get busy() { return busy; } };
+  window.Site = { open, step, get at() { return at; }, get cur() { return cur; }, get last() { return last(); }, get here() { return here; }, get busy() { return busy; } };
 })();
