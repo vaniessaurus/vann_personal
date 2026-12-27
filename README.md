@@ -2,7 +2,7 @@
 
 My internship at Tupai AI, 10 August 2026 to 22 March 2027.
 
-**The website: https://vaniessaurus.github.io/vann_personal/** (it works once GitHub Pages is switched on, see below)
+**The website: https://vaniessaurus.github.io/vann_personal/**
 
 ## See the website
 
@@ -23,7 +23,13 @@ If the address ever changes, run `python3 tools/set_address.py` with the new one
 
 Open Claude Code, choose this project, and say what to change in normal words. Claude changes the files here and saves them, and the website updates by itself a minute or so later.
 
-Two private links show the same site inside Claude: [full size](https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC) and [a preview with a desktop and a mobile tab](https://claude.ai/artifact/MBBoiu1ek8oz3JnpDUQoKa). `tools/one_page.py` makes the files for them. Printing doesn't work there.
+Three private pages inside Claude show the same site. Only I can open them, and printing doesn't work there:
+
+- [Internverse prototype](https://claude.ai/artifact/4sDHLYmRkgTpN5PAoKZpQL): a Design canvas with a desktop and a mobile screen, and buttons to play, download and try another colour. `tools/design.py` makes its files.
+- [Internverse preview](https://claude.ai/artifact/MBBoiu1ek8oz3JnpDUQoKa): a desktop tab and a mobile tab. `tools/one_page.py` makes its files.
+- [Full size](https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC): the site by itself.
+
+They are copies. Changing something there doesn't change the website, and they don't update by themselves: ask Claude to update them.
 
 ## What is in here
 
