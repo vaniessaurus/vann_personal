@@ -1,6 +1,7 @@
-"""Packs the whole website into one file, for the private claude.ai link.
-Run from the project folder:  python3 tools/one_page.py out.html
-Then publish out.html as index.html to the same artifact (the link is in README.md)."""
+"""Packs the whole website into one file, for the private claude.ai links.
+Run from the project folder:  python3 tools/one_page.py FOLDER
+It writes FOLDER/site.html (the website) and FOLDER/index.html (the preview page with a desktop and a mobile tab).
+The full-size link gets site.html as its index.html. The preview link gets both files. The links are in README.md."""
 import base64, json, os, re, sys
 
 read = lambda f: open(f, encoding='utf8').read()
@@ -10,8 +11,9 @@ for d, dirs, files in os.walk('.'):
     for f in files:
         if f.endswith('.html'):
             pages[os.path.relpath(os.path.join(d, f), '.').replace(os.sep, '/')] = read(os.path.join(d, f))
-out = sys.argv[1]
-pages.pop(os.path.relpath(out, '.'), None)
+folder = sys.argv[1]
+out = os.path.join(folder, 'site.html')
+pages.pop('404.html', None)
 
 def pictures(html):  # photos added later travel inside the file too
     kind = {'jpg': 'jpeg', 'jpeg': 'jpeg', 'png': 'png', 'webp': 'webp', 'gif': 'gif', 'svg': 'svg+xml'}
@@ -29,9 +31,12 @@ about = '<meta name="claude:search" content="A personal internship portfolio web
 h = pages['index.html'].replace(',viewport-fit=cover', '')
 h = re.sub(r'<link rel="(icon|preload|stylesheet)".*?>\n?', '', h)
 h = re.sub(r'<script src.*?</script>\n?', '', h)
+h = re.sub(r'<link rel="(canonical|apple-touch-icon)".*?>\n|<meta (?:property="og:|name="twitter:).*?>\n', '', h)
+css += '.phone{scrollbar-width:none}.phone::-webkit-scrollbar{display:none}'  # a phone has no scroll bar
 h = h.replace('</title>', '</title>\n' + about, 1).replace('</head>', '<style>' + css + '</style></head>', 1)
 code = ''.join('<script>' + read('assets/' + f) + '</script>' for f in ('glyphs.js', 'pictures.js', 'space.js', 'sound.js', 'site.js'))
 i = h.rindex('</body>')
-h = h[:i] + '<script>window.HOSTED=1;window.PAGES=' + data + '</script>' + code + h[i:]
+h = h[:i] + '<script>window.HOSTED=1;if(window.name==="phone")document.documentElement.classList.add("phone");window.PAGES=' + data + '</script>' + code + h[i:]
 open(out, 'w', encoding='utf8').write(h)
+open(os.path.join(folder, 'index.html'), 'w', encoding='utf8').write(read('tools/preview.html').replace('FONT', 'data:font/woff2;base64,' + font, 1))
 print(len(pages), 'pages,', len(h.encode()) // 1000, 'KB')

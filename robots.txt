@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vaniessaurus.github.io/vann_personal/sitemap.xml

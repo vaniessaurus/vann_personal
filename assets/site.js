@@ -27,7 +27,7 @@
     tone(); if (!live || !story) return; const past = scrollY; for (const e of [next, lab, chap]) e.classList.toggle('off', past > innerHeight * .2); $('.more')?.classList.toggle('off', past > innerHeight * .2); Space.cover(past > innerHeight * 1.05);
   }
   function step(d) { // one page forward or back
-    if (leaping) return; if (Space.moving) { queue = d; return; } if (d > 0 && at === last()) { ($('.after') || $('.end')).scrollIntoView({ behavior: 'smooth' }); return; }
+    if (leaping) return; if (Space.moving) { queue = d; return; } if (d > 0 && at === last()) { $$('.after,.end').find(e => e.getClientRects().length).scrollIntoView({ behavior: 'smooth' }); return; }
     const i = clamp(at + d, 0, last()); if (i === at) { Space.pull(0); return; } at = i; Space.go(i); leaving(i, d);
   }
   function leaving(i, d) { // the small words above the line stay put while a part of the story lasts

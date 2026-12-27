@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Internverse preview</title>
+<meta name="claude:search" content="A preview page with two tabs that shows a personal internship portfolio website, Vaniessa's Internverse, the way it looks on a laptop and on a phone. Each tab holds the real, working website in a plain device frame, on a light ground with black and orange controls.">
+<style>
+@font-face{font-family:Onest;src:url(FONT) format("woff2");font-weight:100 900}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{color-scheme:light}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#ececec;color:#0b0b0b;font:500 16px/1.4 Onest,system-ui,sans-serif;overflow:hidden}
+header{display:flex;align-items:center;gap:12px 20px;padding:12px 20px;flex-wrap:wrap;background:#fff}
+h1{font-size:18px;font-weight:800;letter-spacing:-.03em;margin:0}h1 i{color:#ff5a00;font-style:normal}
+[role=tablist]{display:flex;gap:4px;margin:0 auto;padding:4px;background:#ececec;border-radius:99px}
+button{font:inherit;font-weight:700;color:inherit;border:0;background:none;border-radius:99px;min-height:44px;padding:0 24px;cursor:pointer}
+[role=tab][aria-selected=true]{background:#0b0b0b;color:#fff}
+#again{background:none;padding:0 6px;text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid #ff5a00;outline-offset:2px}
+main{flex:1;min-height:0;position:relative}
+section{position:absolute;inset:0;display:grid;place-items:center}
+.box{position:relative}.dev{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0b0b}
+.dev iframe{display:block;border:0;background:#0b0b0b}
+#desk .dev{padding:14px;border-radius:22px}#desk iframe{width:1440px;height:900px;border-radius:9px}
+#phone .dev{padding:12px;border-radius:58px}#phone iframe{width:390px;height:844px;border-radius:46px}
+@media(max-width:560px){header{padding:8px 14px}h1{display:none}[role=tablist]{margin:0}button{padding:0 18px}#again{margin-left:auto}}
+</style>
+</head>
+<body>
+<header><h1>vaniessa<i>.</i></h1><div role="tablist" aria-label="Screen size"><button type="button" role="tab" id="t-desk" aria-controls="desk" aria-selected="true">Desktop</button><button type="button" role="tab" id="t-phone" aria-controls="phone" aria-selected="false" tabindex="-1">Mobile</button></div><button type="button" id="again">Start again</button></header>
+<main>
+<section id="desk" role="tabpanel" aria-labelledby="t-desk"><div class="box"><div class="dev"></div></div></section>
+<section id="phone" role="tabpanel" aria-labelledby="t-phone" hidden><div class="box"><div class="dev"></div></div></section>
+</main>
+<script>
+{
+  const $ = s => document.querySelector(s), size = { desk: [1468, 928], phone: [414, 868] }, names = ['desk', 'phone'];
+  let now = location.hash === '#mobile' ? 'phone' : 'desk';
+  const load = n => { const f = document.createElement('iframe'); f.src = 'site.html'; f.name = n; f.title = n === 'desk' ? 'The website on a laptop' : 'The website on a phone'; f.allow = 'autoplay; fullscreen'; $('#' + n + ' .dev').replaceChildren(f); };
+  const fit = () => { const m = $('main'), [w, h] = size[now], k = Math.min((m.clientWidth - 24) / w, (m.clientHeight - 28) / h, 1.25), b = $('#' + now + ' .box'); b.style.width = w * k + 'px'; b.style.height = h * k + 'px'; b.firstElementChild.style.transform = 'scale(' + k + ')'; };
+  const show = n => { // only the open tab is running, so the two never play sound over each other
+    now = n; names.forEach(x => { const on = x === n, t = $('#t-' + x); t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('#' + x).hidden = !on; if (!on) $('#' + x + ' .dev').replaceChildren(); }); if (!$('#' + n + ' iframe')) load(n); fit();
+  };
+  names.forEach(n => $('#t-' + n).onclick = () => { if (n !== now) { show(n); history.replaceState(null, '', n === 'phone' ? '#mobile' : '#desktop'); } });
+  $('[role=tablist]').onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const n = now === 'desk' ? 'phone' : 'desk'; $('#t-' + n).click(); $('#t-' + n).focus(); } };
+  $('#again').onclick = () => load(now);
+  addEventListener('resize', fit); show(now);
+}
+</script>
+</body>
+</html>

@@ -2,17 +2,28 @@
 
 My internship at Tupai AI, 10 August 2026 to 22 March 2027.
 
-**This project is private. The website is not public yet.**
+**The website: https://vaniessaurus.github.io/vann_personal/** (it works once GitHub Pages is switched on, see below)
 
 ## See the website
 
-Open the private link: https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC (only I can open it, when I'm logged in to Claude).
+Open the link above. To see it without the internet, download the project, extract the ZIP, open the folder and double-click `index.html`.
 
-Or download the project, extract the ZIP, open the folder and double-click `index.html`. Use this way to print the logbook, because printing doesn't work on the private link.
+## Switch the website on or off
+
+GitHub Pages is the free service that turns this project into a website. In this project on GitHub:
+
+1. Go to **Settings**, then **General**. At the very bottom, click **Change visibility** and make it public. (The free plan only does this for public projects.)
+2. Go to **Settings**, then **Pages**. Under **Source**, choose **Deploy from a branch**. Under **Branch**, choose `claude/festive-lovelace-x5ewzt` and `/ (root)`, then click **Save**.
+
+To take the website down, make the project private again.
+
+If the address ever changes, run `python3 tools/set_address.py` with the new one.
 
 ## Change the website with Claude
 
-Open Claude Code, choose this project, and say what to change in normal words. Claude changes the files here, saves them, and updates the same private link (`tools/one_page.py` packs the site into the one file the link needs).
+Open Claude Code, choose this project, and say what to change in normal words. Claude changes the files here and saves them, and the website updates by itself a minute or so later.
+
+Two private links show the same site inside Claude: [full size](https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC) and [a preview with a desktop and a mobile tab](https://claude.ai/artifact/MBBoiu1ek8oz3JnpDUQoKa). `tools/one_page.py` makes the files for them. Printing doesn't work there.
 
 ## What is in here
 
@@ -33,13 +44,13 @@ You will see each sentence twice when it is one of the big lines: once near the 
 
 ## Finish a missing part
 
-Search the project for `PLACEHOLDER`. Each one says what is needed.
+Search the project for `PLACEHOLDER`. Each one says what is needed. Visitors can't see these notes. Write the missing words in the sentence next to the note, then delete the note.
 
 ## Add a picture
 
 1. Put the picture in `assets/pictures`.
-2. Find `Picture to add` on the page where it belongs.
-3. Change `<div><span>Picture to add</span></div>` to:
+2. Find `Picture coming soon` on the page where it belongs. On a project page, visitors don't see the empty frame until it has a picture.
+3. Change `<div><span>Picture coming soon</span></div>` to:
 
 ```html
 <div><img src="../assets/pictures/my-picture.jpg" alt="Say what is in the picture"></div>
@@ -51,7 +62,7 @@ Before you add a picture, check that my face and students' faces can't be seen.
 
 ## Add a new week
 
-Everything is in `logbook.html`.
+Everything is in `logbook.html`. When the last week is in, delete the line that says "Week 20 onwards will be added here".
 
 1. Find `<article class="wk" id="week-19"`. Copy from there down to the next `</article>`, and paste it right below.
 2. In the copy, change `week-19` to `week-20`, `w19` to `w20` (it appears twice), and then the words.
