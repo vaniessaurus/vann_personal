@@ -106,6 +106,9 @@ Sound is off until someone clicks **Start with sound** or the speaker in the men
 
 To make everything louder or quieter, open `assets/sound.js` and change `VOLUME` near the top (0 is silent, 1 is loudest).
 
-The site also works with motion turned off: the lines become a normal page.
+## If the site looks still
+
+Some computers are set to show less movement, and some browsers have their graphics turned off. Then the site shows a still version: the same pages and pictures, one under the other. The first page says why, and has a button to play the full version.
+Anyone can also click **Turn movement off** or **Turn movement on** at the very bottom of every page.
 
 The font is Onest, free to use under the SIL Open Font License (`assets/onest-license.txt`).

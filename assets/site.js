@@ -2,7 +2,11 @@
    You never need to edit this file. The words live in the .html pages. */
 (() => {
   const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], root = document.documentElement;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, PAGES = window.PAGES, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  /* Movement: some computers ask websites for less of it, and then the pages stay still. Anyone can switch it on or off, and the site remembers. */
+  const box = (store, k, v) => { try { if (v != null) window[store].setItem(k, v); return window[store].getItem(k); } catch (e) { return null; } };
+  const less = matchMedia('(prefers-reduced-motion: reduce)').matches, asked = new URLSearchParams(location.search).get('move'), chose = asked || box('localStorage', 'move'), calm = chose ? chose === 'off' : less;
+  const choose = v => { if (box('localStorage', 'move', v) === v && !asked) location.reload(); else { const u = new URL(location.href); u.searchParams.set('move', v); location.replace(u); } };
+  const PAGES = window.PAGES, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   let here = PAGES ? decodeURI(location.hash.slice(1)) || 'index.html' : location.pathname, story, frames = [], at = 0, cur = -1, busy = false, live = false, wide = 0;
 
   /* ---- the canvas and the parts that stay put while pages change ---- */
@@ -11,8 +15,9 @@
   const veil = make('div', 'veil'); make('div', 'svh');
   const next = make('button', 'next'); next.type = 'button'; next.setAttribute('aria-label', 'Next line'); next.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30.5"/><path d="M32 23v18M25 34.5l7 7 7-7"/></svg>';
   const lab = make('p', 'lab'); lab.setAttribute('aria-hidden', 'true'); const chap = make('nav', 'chap'); chap.setAttribute('aria-label', 'Parts of this story'); let parts = [];
-  try { live = !calm && !!window.Space && Space.boot(cv); } catch (e) { live = false; }
-  if (live) root.classList.add('live'); else { cv.remove(); next.remove(); lab.remove(); chap.remove(); }
+  let why = calm ? (less && !chose ? 'less' : 'off') : 'graphics', code = '';
+  try { live = !calm && !!window.Space && box('sessionStorage', 'lost') !== 'yes' && Space.boot(cv); } catch (e) { live = false; why = 'error'; code = String(e.message || e).replace(/\s+/g, ' ').slice(0, 140); console.warn(e); }
+  if (live) { root.classList.add('live'); Space.lost = () => { box('sessionStorage', 'lost', 'yes'); location.reload(); }; } else { root.classList.add('simple'); cv.remove(); next.remove(); lab.remove(); chap.remove(); }
 
   /* ---- a story: one scroll, swipe or key press is one page. It moves, it lands, and it holds. ---- */
   const last = () => frames.length - 1, home = () => live && story && scrollY < 4 && !document.querySelector('dialog[open]') && !root.classList.contains('menu');
@@ -78,6 +83,37 @@
   const inside = e => { const s = frames[at], R = s?.pic && s.room; if (!R || !home() || Space.moving || e.target.closest('a,button,nav,dialog')) return false; const x = e.clientX - root.clientWidth / 2, y = cv.clientHeight / 2 - e.clientY; return Math.abs(x - R.x) < R.w / 2 && Math.abs(y - R.y) < R.h / 2; };
   if (live) { Space.cue = (name, n) => Sound.cue(name, n, innerWidth < innerHeight * .8 ? 0 : .3); addEventListener('click', e => { if (inside(e)) Space.replay(at); }); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') root.classList.toggle('again', inside(e)); }, { passive: true }); }
 
+  /* ---- the still version: the same pages and pictures, one under the other. It says why it is still, and how to change that. ---- */
+  const WHY = {
+    less: ['This is the still version, because this computer is set to show less movement.', 'Play the full version'],
+    off: ['You turned the movement off, so this is the still version.', 'Play the full version'],
+    graphics: ['This is the still version, because this browser has its graphics turned off. In Chrome, open Settings, then System, turn on “Use graphics acceleration when available”, and click Relaunch.', 'Try again'],
+    error: ['This is the still version, because the full one could not start on this computer.', 'Try again'],
+  };
+  function simple() {
+    if (live || !story) return; const F = $$('.f', story), note = document.createElement('div'), b = document.createElement('button'), p = document.createElement('p');
+    note.className = 'why'; p.textContent = WHY[why][0] + (code ? ' (' + code + ')' : ''); b.type = 'button'; b.className = 'ask'; b.textContent = WHY[why][1]; b.onclick = () => { box('sessionStorage', 'lost', 'no'); if (calm) choose('on'); else location.reload(); }; note.append(b, p); F[0].append(note);
+    F.forEach(f => { const t = $('.t', f); if (f.matches('.ttl') && !/[.,!?…][”"’]?$/.test(t.textContent.trim())) t.insertAdjacentHTML('beforeend', '<b>.</b>'); });
+    if (!window.Pictures || !window.Space) return;
+    const all = [], draw = o => {
+      const w = o.c.clientWidth, h = o.c.clientHeight, q = Math.min(2, devicePixelRatio || 1), W = Math.round(w * q), H = Math.round(h * q), e = 14 * q; if (!W || !H) return; if (o.c.width !== W) o.c.width = W; if (o.c.height !== H) o.c.height = H;
+      Pictures.draw(o.p, o.g, W, H, Math.min((W - 2 * e) / 520, (H - 2 * e) / (o.p.high || 480)), Space.colours[o.f.dataset.bg || 'white'], o.t, e);
+    };
+    const play = o => { cancelAnimationFrame(o.raf); const t0 = performance.now(); let was = -1; const go = n => { if (!o.c.isConnected) return; o.t = Math.max(0, (n - t0) / 1000); for (const [t, name, k] of o.p.cues || []) if (t > was && t <= o.t) Sound.cue(name, k, innerWidth < 820 ? 0 : .3); was = o.t; draw(o); if (o.t < o.p.T) o.raf = requestAnimationFrame(go); }; o.raf = requestAnimationFrame(go); };
+    F.forEach(f => {
+      if (!f.dataset.picture) return; const c = document.createElement('canvas'); c.className = 'pic'; c.setAttribute('aria-hidden', 'true'); const o = { f, c, g: c.getContext('2d'), p: Pictures.get(f.dataset.picture, Space.things(f), f.dataset), t: calm ? 1e9 : 0 };
+      f.classList.add('has'); f.classList.toggle('far', !!o.p.wide); f.append(c); all.push(o); if (!calm) c.onclick = () => play(o);
+    });
+    const size = () => { if (!all[0]?.c.isConnected) { removeEventListener('resize', size); return; } all.forEach(draw); }; size(); addEventListener('resize', size);
+    if (calm || !('IntersectionObserver' in window)) { all.forEach(o => { o.t = 1e9; draw(o); }); return; }
+    let k = 0; const io = new IntersectionObserver(l => l.forEach(e => {
+      if (!e.isIntersecting) return; const i = F.indexOf(e.target), o = all.find(o => o.f === e.target); if (i !== k) { Sound.move({ move: (e.target.dataset.move || 'in').split('.')[0], T: 1100, cue: e.target.dataset.cue }, i > k ? 1 : -1); k = i; } if (o && !o.t) setTimeout(() => play(o), 250);
+    }), { threshold: .55 }); F.forEach(f => io.observe(f));
+  }
+  function mover() { // a small switch at the very bottom of every page
+    const p = $('.by'); if (!p) return; const b = document.createElement('button'); b.type = 'button'; b.textContent = calm ? 'Turn movement on' : 'Turn movement off'; b.onclick = () => choose(calm ? 'on' : 'off'); p.insertBefore(b, $('span', p));
+  }
+
   /* ---- "Read it in full": one part at a time ---- */
   let part = 0;
   function show(d, i, top = true) { const c = $$('.ch', d), b = $$('.cps button', d); part = clamp(i, 0, c.length - 1); c.forEach((e, j) => e.hidden = j !== part); b.forEach((e, j) => j === part ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current')); const n = $('.nxt', d); n.textContent = part < c.length - 1 ? 'Next: ' + b[part + 1].textContent : 'Close'; if (top) $('.bd', d).scrollTop = 0; const p = $('.cps', d), q = b[part]; p.scrollTo({ left: q.offsetLeft - p.clientWidth / 2 + q.offsetWidth / 2, behavior: calm ? 'auto' : 'smooth' }); }
@@ -123,7 +159,7 @@
 
   /* ---- arriving on a page, and leaving it ---- */
   function arrive({ y = 0, u = 0 } = {}, first) {
-    story = $('.story'); root.classList.remove('menu', 'reading', 'reeling'); root.classList.toggle('plain', !story); if (!story) { delete root.dataset.story; above = ''; } at = 0; queue = 0; hand = null; sound(); layout(); dialog(); logbook(); extras(); scrollTo(0, y);
+    story = $('.story'); root.classList.remove('menu', 'reading', 'reeling'); root.classList.toggle('plain', !story); if (!story) { delete root.dataset.story; above = ''; } at = 0; queue = 0; hand = null; sound(); layout(); simple(); mover(); dialog(); logbook(); extras(); scrollTo(0, y);
     if (live) { next.hidden = !story; if (story) { at = Math.min(u, last()); bar(at); Space.cover(false); Space.jump(at, y || u ? 0 : .96); } } scrolled();
     if (!first) { const m = $('#main'); m.tabIndex = -1; m.focus({ preventScroll: true }); }
   }
