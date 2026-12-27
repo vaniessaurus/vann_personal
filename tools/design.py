@@ -1,4 +1,5 @@
-"""Packs the website for the private Design canvas in Claude (the one with Play, Tweaks and Download).
+"""OLD: replaced by tools/canvas, which makes a canvas that can be edited by hand. Kept only for reference.
+Packs the website for the private Design canvas in Claude (the one with Play, Tweaks and Download).
 Run from the project folder:  python3 tools/design.py FOLDER
 It writes what one_page.py writes, and FOLDER/project/site/ for the canvas: site.css, pages.js and engine.js.
 The two artboards, Main.dc.html (desktop) and Mobile.dc.html, only load these files, so they never need to change."""

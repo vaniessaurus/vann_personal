@@ -25,7 +25,7 @@ Open Claude Code, choose this project, and say what to change in normal words. C
 
 Three private pages inside Claude show the same site. Only I can open them, and printing doesn't work there:
 
-- [prototype](https://claude.ai/artifact/4sDHLYmRkgTpN5PAoKZpQL): a Design canvas with a desktop and a mobile screen, and buttons to play, download and try another colour. `tools/design.py` makes its files.
+- [prototype](https://claude.ai/artifact/4sDHLYmRkgTpN5PAoKZpQL): a Design canvas where every word, shape and picture can be edited by hand, and played like the real site. `node tools/canvas/build.js FOLDER` made its first version from the website. Edits on the canvas stay on the canvas: they do not change the website, and building it again would not include them, so never send a new build over it without copying those edits first.
 - [mockup previews](https://claude.ai/artifact/MBBoiu1ek8oz3JnpDUQoKa): a desktop tab and a mobile tab. `tools/one_page.py` makes its files.
 - [drafts](https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC): the site by itself.
 
