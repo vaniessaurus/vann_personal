@@ -25,9 +25,9 @@ Open Claude Code, choose this project, and say what to change in normal words. C
 
 Three private pages inside Claude show the same site. Only I can open them, and printing doesn't work there:
 
-- [Internverse prototype](https://claude.ai/artifact/4sDHLYmRkgTpN5PAoKZpQL): a Design canvas with a desktop and a mobile screen, and buttons to play, download and try another colour. `tools/design.py` makes its files.
-- [Internverse preview](https://claude.ai/artifact/MBBoiu1ek8oz3JnpDUQoKa): a desktop tab and a mobile tab. `tools/one_page.py` makes its files.
-- [Full size](https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC): the site by itself.
+- [prototype](https://claude.ai/artifact/4sDHLYmRkgTpN5PAoKZpQL): a Design canvas with a desktop and a mobile screen, and buttons to play, download and try another colour. `tools/design.py` makes its files.
+- [mockup previews](https://claude.ai/artifact/MBBoiu1ek8oz3JnpDUQoKa): a desktop tab and a mobile tab. `tools/one_page.py` makes its files.
+- [drafts](https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC): the site by itself.
 
 They are copies. Changing something there doesn't change the website, and they don't update by themselves: ask Claude to update them.
 
