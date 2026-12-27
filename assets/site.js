@@ -9,7 +9,7 @@
   const make = (tag, id, cls) => { const e = document.createElement(tag); e.id = id; if (cls) e.className = cls; document.body.append(e); return e; };
   const cv = document.createElement('canvas'); cv.id = 'space'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
   const veil = make('div', 'veil'); make('div', 'svh');
-  const next = make('button', 'next'); next.type = 'button'; next.setAttribute('aria-label', 'Next line'); next.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle class="ring" cx="32" cy="32" r="29" pathLength="1"/><path d="M32 22v20M23.5 33.5 32 42l8.5-8.5"/></svg>';
+  const next = make('button', 'next'); next.type = 'button'; next.setAttribute('aria-label', 'Next line'); next.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30.5"/><circle class="ring" cx="32" cy="32" r="30.5" pathLength="1"/><path d="M32 23v18M25 34.5l7 7 7-7"/></svg>';
   try { live = !calm && !!window.Space && Space.boot(cv); } catch (e) { live = false; }
   if (live) root.classList.add('live'); else { cv.remove(); next.remove(); }
 
@@ -28,7 +28,7 @@
     if (root.dataset.story !== t) { root.dataset.story = t; tone(); }
   }
   function tone() { // the menu picks the colour that reads best on what is behind it
-    let solid = false; const at = y => { for (const e of $$('.after,.end')) { const r = e.getBoundingClientRect(); if (r.top <= y && r.bottom > y) { solid = true; return e.dataset.tone || 'white'; } } return live ? root.dataset.story || 'white' : 'white'; }, a = at(34); if (root.dataset.top !== a) root.dataset.top = a; root.toggleAttribute('data-solid', solid);
+    let solid = false; const at = y => { for (const e of $$('.after,.end,.log')) { const r = e.getBoundingClientRect(); if (r.top <= y && r.bottom > y) { solid = true; return e.dataset.tone || 'white'; } } return live ? root.dataset.story || 'white' : 'white'; }, a = at(34); if (root.dataset.top !== a) root.dataset.top = a; root.toggleAttribute('data-solid', solid);
   }
   function layout() {
     wide = root.clientWidth; if (!live) return; frames.forEach(o => { o.f.on = false; o.f.classList.remove('on'); }); stops = Space.build(story); frames = Space.frames(); if (!story) return; cur = -1; end = stops[stops.length - 1]; story.style.height = end + $('#svh').offsetHeight + 'px';
@@ -56,6 +56,17 @@
     d.onkeydown = e => { if (e.key === 'ArrowRight') show(d, part + 1); if (e.key === 'ArrowLeft') show(d, part - 1); };
   }
 
+  /* ---- the logbook: one week at a time, or all of them ---- */
+  function logbook() {
+    const b = $('.log'); if (!b) return; const W = $$('.wk', b), L = $$('.wks a', b), all = $('#all'), pv = $('#pv'), nw = $('#nw'), id = e => +e.id.slice(5); let k = 0, every = false;
+    const mark = () => { L.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); const s = $('.ws', b), a = L[k]; s.scrollTo({ left: a.offsetLeft - s.clientWidth / 2 + a.offsetWidth / 2, top: a.offsetTop - s.clientHeight / 2 + a.offsetHeight / 2, behavior: calm ? 'auto' : 'smooth' }); };
+    const show = (i, go) => { k = clamp(i, 0, W.length - 1); W.forEach((e, j) => e.hidden = !every && j !== k); $('.more-weeks', b).hidden = !every && k < W.length - 1; pv.textContent = k ? 'Week ' + id(W[k - 1]) : ''; nw.textContent = k < W.length - 1 ? 'Week ' + id(W[k + 1]) : ''; pv.hidden = every || !k; nw.hidden = every || k === W.length - 1; mark(); if (go) { const y = (every ? W[k] : $('.lb', b)).getBoundingClientRect().top + scrollY - (every ? 90 : 60); scrollTo({ top: y, behavior: calm || !every ? 'auto' : 'smooth' }); if (!PAGES) { history.replaceState(history.state, '', '#' + W[k].id); here = location.href; } } };
+    L.forEach((a, i) => a.onclick = e => { e.preventDefault(); show(i, true); }); pv.onclick = () => show(k - 1, true); nw.onclick = () => show(k + 1, true);
+    all.onclick = () => { every = !every; all.setAttribute('aria-pressed', every); all.textContent = every ? 'Show one week' : 'Show all weeks'; b.classList.toggle('every', every); show(k, true); }; $('#print').onclick = () => print();
+    const spy = () => { if (!b.isConnected) { removeEventListener('scroll', spy); return; } if (!every) return; let i = 0; W.forEach((e, j) => { if (e.getBoundingClientRect().top < innerHeight * .4) i = j; }); if (i !== k) { k = i; mark(); } }; addEventListener('scroll', spy, { passive: true });
+    const m = /#week-(\d+)/.exec(location.hash); show(m ? W.findIndex(e => id(e) === +m[1]) : 0); if (m) requestAnimationFrame(() => show(k, true));
+  }
+
   /* ---- small things on single pages ---- */
   function extras() {
     const menu = $('#mb'), links = $('#links'); menu.onclick = () => { const o = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', o); menu.textContent = o ? 'Close' : 'Menu'; root.classList.toggle('menu', o); };
@@ -67,7 +78,7 @@
 
   /* ---- arriving on a page, and leaving it ---- */
   function arrive(y = 0, first) {
-    story = $('.story'); root.classList.remove('menu', 'reading', 'reeling'); layout(); dialog(); extras(); scrollTo(0, y);
+    story = $('.story'); root.classList.remove('menu', 'reading', 'reeling'); root.classList.toggle('plain', !story); if (!story) delete root.dataset.story; layout(); dialog(); logbook(); extras(); scrollTo(0, y);
     if (live) { next.hidden = !story; if (story) { const u = where(); Space.cover(false); Space.jump(Math.round(u), y ? 0 : .96); } } scrolled();
     if (!first) { const m = $('#main'); m.tabIndex = -1; m.focus({ preventScroll: true }); }
   }
@@ -92,6 +103,6 @@
   if (PAGES && here !== 'index.html' && PAGES[here]) { const doc = new DOMParser().parseFromString(PAGES[here], 'text/html'); document.title = doc.title; $('#page').innerHTML = $('#page', doc).innerHTML; }
   const nav = performance.getEntriesByType?.('navigation')[0]?.type, kept = !PAGES && nav !== 'navigate' ? +sessionStorage.getItem('y ' + location.href) || 0 : 0; if (!PAGES) addEventListener('pagehide', () => sessionStorage.setItem('y ' + location.href, scrollY));
   const begin = () => { arrive(kept, true); root.classList.add('ready'); };
-  (document.fonts?.load ? Promise.race([document.fonts.load('500 16px Onest'), new Promise(r => setTimeout(r, 900))]) : Promise.resolve()).then(begin, begin);
+  Promise.race([Promise.all([document.fonts?.load('500 16px Onest'), live && Space.ready]), new Promise(r => setTimeout(r, 1200))]).then(begin, begin);
   window.Site = { open, step, where, get cur() { return cur; }, get stops() { return stops; }, get here() { return here; }, get busy() { return busy; } };
 })();
