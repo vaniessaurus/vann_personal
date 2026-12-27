@@ -80,7 +80,7 @@ window.Space = (() => {
   void main(){int z=zone();if(uMode==0){o=vec4(uBg[z],1.);return;}if(uMode==2){o=vec4(uAc[z],uA);return;}
   float d=distance(gl_FragCoord.xy,uDot.xy);float a=clamp(uDot.z-d+.5,0.,1.);if(a<=0.)discard;o=vec4(uAc[z],a*uA);}`;
 
-  let gl, pr = {}, cv, LAT, QB, W, H, SH, dpr, U, S = [], C = [], x = 0, v = 0, goal = 0, raf = 0, last = 0, onRest = () => {}, live = false, ptr = [0, 0], pt = [9, 9], pw = 0, pwT = 0, cover = false;
+  let gl, pr = {}, cv, LAT, QB, W, H, SH, dpr, U, S = [], C = [], x = 0, v = 0, goal = 0, raf = 0, last = 0, onRest = () => {}, live = false, ptr = [0, 0], pt = [9, 9], look = [0, 0], calmer, pw = 0, pwT = 0, cover = false;
   const prog = (a, b) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const k = gl.getActiveUniform(p, i).name; u[k.replace('[0]', '')] = gl.getUniformLocation(p, k); } return { p, u }; };
   function boot(canvas) {
     cv = canvas; gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) return false;
@@ -177,7 +177,7 @@ window.Space = (() => {
 
   function draw() {
     const E = eye(x), sp = Math.min(1, Math.abs(v) * .55), th = TH * (1 + .2 * sp); let q = E.q, p = E.p;
-    p = add(p, qRot(q, [ptr[0] * .42, ptr[1] * .28, 0])); q = qMul(q, qMul(yaw(ptr[0] * 2.4), pit(-ptr[1] * 1.6)));
+    p = add(p, qRot(q, [ptr[0] * .2, ptr[1] * .14, 0])); q = qMul(q, qMul(yaw(ptr[0] * 1.15), pit(-ptr[1] * .8)));
     const qi = conj(q), inv = mat(qi, qRot(qi, p.map(k => -k))), as = cv.width / cv.height, n = .25, F = 140, Pm = [1 / (th * as), 0, 0, 0, 0, 1 / th, 0, 0, 0, 0, (F + n) / (n - F), -1, 0, 0, 2 * F * n / (n - F), 0];
     const scr = w => { const c = qRot(qi, add(w, p, -1)), z = -c[2]; return z < .05 ? null : [(c[0] / (z * th * as) * .5 + .5) * cv.width, (c[1] / (z * th) * .5 + .5) * cv.height, z]; };
     const { i, j, f } = E, A = S[i], B = S[j], dg = Math.hypot(cv.width, cv.height) * 1.05, bl = ball(x), bs = scr(bl.p); let R1 = 0, R2 = 0, cx = cv.width / 2, cy = cv.height / 2; if (bs) { cx = clamp(bs[0], 0, cv.width); cy = clamp(bs[1], 0, cv.height); }
@@ -199,15 +199,15 @@ window.Space = (() => {
     gl.bindVertexArray(null);
   }
   const FR = () => { const i = Math.round(clamp(x, 0, S.length - 1)); return { i, s: S[i], off: Math.abs(x - i), tone: S[i].tone }; };
-  function step(dt) { const k = 7.4, c = 5.3; for (let n = Math.ceil(dt / .008), h = dt / n; n--;) { v += (k * (goal - x) - c * v) * h; const far = 2 + Math.max(0, Math.abs(goal - x) - 1.6) * 1.7; v = clamp(v, -far, far); x += v * h; } pw += (pwT - pw) * Math.min(1, dt * 6); for (const a of [0, 1]) ptr[a] += ((pt[a] > 5 ? 0 : pt[a]) - ptr[a]) * Math.min(1, dt * 4); }
-  const still = () => Math.abs(goal - x) < .0006 && Math.abs(v) < .002 && Math.abs(pw - pwT) < .004 && Math.abs((pt[0] > 5 ? 0 : pt[0]) - ptr[0]) < .002;
-  function tick(t) { raf = 0; if (!live || cover) { last = 0; return; } const dt = Math.min(.05, last ? (t - last) / 1000 : .016); last = t; step(dt); if (still()) { x = goal; v = 0; } draw(); onRest(FR()); if (!still()) wake(); else last = 0; }
+  function step(dt) { const k = 7.4, c = 5.3; for (let n = Math.ceil(dt / .008), h = dt / n; n--;) { v += (k * (goal - x) - c * v) * h; const far = 2 + Math.max(0, Math.abs(goal - x) - 1.6) * 1.7; v = clamp(v, -far, far); x += v * h; } pw += (pwT - pw) * Math.min(1, dt * 6); for (const a of [0, 1]) ptr[a] += (look[a] - ptr[a]) * Math.min(1, dt * 4); }
+  const still = () => Math.abs(goal - x) < .0006 && Math.abs(v) < .002 && Math.abs(pw - pwT) < .004 && Math.hypot(look[0] - ptr[0], look[1] - ptr[1]) < .003;
+  function tick(t) { raf = 0; if (!live || cover) { last = 0; return; } const dt = Math.min(.05, last ? (t - last) / 1000 : .016); last = t; step(dt); if (still()) { x = goal; v = 0; ptr = [...look]; } draw(); onRest(FR()); if (!still()) wake(); else last = 0; }
   const wake = () => { if (!raf && live) raf = requestAnimationFrame(tick); };
   const place = s => { for (const [k, c] of [['kpos', '.k'], ['spos', '.s']]) if (s[k]) { const e = s.f.querySelector(c), [a, b, y, ta] = s[k]; e.style.cssText = `max-width:${e.style.maxWidth};left:${a}px;top:${y}px;transform:translateX(${b});text-align:${ta}`; } };
   return {
     boot, build: el => { const r = build(el); return r; }, wake, frames: () => S, stops: () => C, place,
-    to(u) { goal = clamp(u, 0, S.length - 1); wake(); }, jump(u, from = 0) { x = goal = u; v = 0; if (from) { x = u - from; } wake(); }, get x() { return x; }, get goal() { return goal; },
-    point(a, b) { pt = [a, b]; pwT = .5; wake(); }, away() { pt = [9, 9]; pwT = 0; wake(); }, cover(b) { if (cover !== b) { cover = b; if (!b) wake(); } }, set rest(f) { onRest = f; },
+    to(u) { goal = clamp(u, 0, S.length - 1); wake(); }, jump(u, from = 0) { x = goal = u; v = 0; if (from) { x = u - from; } wake(); }, get x() { return x; }, get lean() { return Math.hypot(...ptr); }, get goal() { return goal; },
+    point(a, b) { pt = look = [a, b]; pwT = .5; clearTimeout(calmer); calmer = setTimeout(() => { look = [0, 0]; wake(); }, 220); wake(); }, away() { look = [0, 0]; pwT = 0; wake(); }, cover(b) { if (cover !== b) { cover = b; if (!b) wake(); } }, set rest(f) { onRest = f; },
     now(u, vel = 0) { x = goal = u; v = vel; draw(); onRest(FR()); v = 0; }, hold() { cancelAnimationFrame(raf); raf = 1; }
   };
 })();
