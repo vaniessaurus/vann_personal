@@ -18,7 +18,7 @@ Download the project, open the folder and double-click `index.html`.
 | `reports.html` and the `reports` folder | The list of reports, and one page for each report |
 | `projects.html` and the `projects` folder | The list of projects, and one page for each project |
 | `mini-projects.html`, `skills.html`, `reflection.html`, `gallery.html`, `appendix.html` | The other pages |
-| `assets` | The font, the colours and sizes (`style.css`), the small sounds (`sound.js`) and the moving parts (the other `.js` files). You can leave this folder alone |
+| `assets` | The font, the colours and sizes (`style.css`), the sounds (`sound.js`), the drawn pictures (`pictures.js`) and the moving parts (the other `.js` files). You can leave this folder alone |
 
 ## Change some words
 
@@ -61,7 +61,7 @@ To give the logbook to a lecturer: open the page, click **Show all weeks**, then
 One scroll, swipe or key press moves one page, and it holds there. Each page is one part of the story and looks like this:
 
 ```html
-<article class="f" data-bg="black" data-move="tide.lines" data-fig="list">
+<article class="f" data-bg="black" data-move="tide.lines" data-picture="list">
   <p class="k">The media rabbit hole</p>
   <p class="t">Media is a broad field. That’s <b>exactly what I like</b> about it.</p>
   <p class="s">One or two sentences that explain the big line.</p>
@@ -70,24 +70,40 @@ One scroll, swipe or key press moves one page, and it holds there. Each page is 
 ```
 
 - `k` is the name of the chapter. Pages next to each other with the same name make one piece of the row at the bottom.
-- `t` is the big line. Put `<b>` around the few words to colour. The full stop at the end becomes the orange dot.
-- `s` explains the big line. `d` is only for pages with a list or labels.
+- `t` is the big line. Put `<b>` around the few words to colour. The full stop at the end is coloured for you.
+- `s` explains the big line. `d` holds the words that go inside the picture, such as the lines of a list.
 - `data-bg` is the colour: `white`, `black` or `orange`. Backgrounds are always plain.
 - Title pages have `class="f ttl"` and sit in the middle. Every other page starts from the same left edge.
 
-**The dots.** There are 32 small dots, one for each week of the internship, and one more that stands for me. `data-fig` says what they draw:
-`hello` `eye` `two` `venn` `list` `half` `play` `tidy` `lead` `loop` `apart` `dream` `grow` `pin` `ask` `bounce` `week` `uneven` `weeks` `hill` `lens` `road` `each` `pair` `walk` `stairs` `bubble` `between` `camera` `crowd` `gather` `count` `tick` `pile` `lap` `bars`.
-Only use a picture that says the same thing as the sentence. Leave `data-fig` out for a page with words only.
+**The pictures.** Each page can have one simple drawing that shows what the sentence says. `data-picture` is its name, and they are all drawn in `assets/pictures.js`:
+
+| Name | What it draws |
+|---|---|
+| `pass` `nameplate` | An intern pass, a President nameplate |
+| `list` `checklist` `facts` | Lines that appear one by one, boxes that get ticked, small cards |
+| `attention` `apps` `camera` `chat` `voices` `megaphone` | Phones, a camera, messages, people talking |
+| `apart` `join` `halves` `middle` `versus` | Two things kept apart, joined, split or compared |
+| `cycle` `routes` `map` `signpost` | A process that goes round, several ways to one place, a map, a sign |
+| `search` `browser` `dashboard` `magnifier` | A search box, a web page, numbers on a screen, a closer look |
+| `days` `planner` `weeks` `countdown` `stopwatch` | An office week, a week plan, all 32 weeks, days left, a timer |
+| `exercise` `tries` `exam` `teachers` `storybook` | A Maths question, wrong answers before the right one, an exam paper, ways to teach, a storybook |
+| `dream` `sprout` `heart` `door` `untangle` `loading` | A big dream, something growing, something I love, an open door, a knot coming loose, still loading |
+| `interview` `approved` `tools` `pileup` `bars` | An interview, a stamp, a set of tools, work piling up, a bar chart |
+
+Only use a picture that says the same thing as the sentence. Leave `data-picture` out for a page with words only. Anyone can click or tap a picture to play it again.
 
 **The movement.** `data-move` is how you travel to the page. Try not to use the same one twice in a story.
-- These need a different colour from the page before: `in` (through the dot), `out` (pull back until the page before becomes the dot), `dots` (printed in dots), `bars` (columns rise), `tide` (a wave), `cut` (the page is sliced open), `card` (the old page is thrown away), `deal` (the new page is thrown in).
+- These need a different colour from the page before: `in` (through the full stop), `out` (pull back until the page before becomes the full stop), `tiles` (squares spread out from the full stop), `bars` (columns rise), `tide` (a wave), `cut` (the page is sliced open), `card` (the old page is thrown away), `deal` (the new page is thrown in).
 - `swap` needs the same colour: only the letters change.
 - These turn or move the view: `left`, `right`, `up`, `fall`, `floor`, `sky`, `east`, `west`, `corner`, `roll`, `unroll`, `behind`.
 - After a full stop, you can add how the letters arrive: `rise`, `gather`, `comb`, `bend`, `wave`, `lines` or `write`.
 
 ## The sounds
 
-Sound is off until someone turns it on, and the site remembers the choice. There is no music and there are no sound files: the browser makes each sound.
+Sound is off until someone clicks **Start with sound** or the speaker in the menu, and the site remembers the choice. There is no music and there are no sound files: the browser makes each sound.
+- Every scroll has a swoosh, and each kind of movement has its own.
+- The pictures make small sounds that match what they show, such as a tick, a stamp or a camera click.
+
 To make everything louder or quieter, open `assets/sound.js` and change `VOLUME` near the top (0 is silent, 1 is loudest).
 
 The site also works with motion turned off: the lines become a normal page.

@@ -25,7 +25,7 @@
     const i = clamp(at + d, 0, last()); if (i === at) { Space.pull(0); return; } at = i; Space.go(i); leaving(i, d);
   }
   function leaving(i, d) { // the small words above the line stay put while a part of the story lasts
-    const s = frames[i], name = s.f.querySelector('.k')?.textContent || ''; if (name !== lab.textContent || s.cover) lab.classList.remove('on'); Sound.move(s, d, partOf(i) !== partOf(i - d)); bar(i);
+    const s = frames[i], name = s.f.querySelector('.k')?.textContent || ''; if (name !== lab.textContent || s.cover) lab.classList.remove('on'); Sound.move(s, d); bar(i);
   }
   const partOf = i => parts.findIndex(p => i >= p.a && i <= p.b);
   function chapters() { // the row at the bottom: where you are, how much is left, and a way to skip ahead
@@ -34,9 +34,9 @@
   }
   function bar(i) { const n = partOf(i); $$('button', chap).forEach((b, j) => { const p = parts[j]; b.style.setProperty('--f', j < n ? 1 : j > n ? 0 : (i - p.a + 1) / (p.b - p.a + 1)); if (j === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); }
   function leap(i) { // straight to another part, without running through everything in between
-    if (i === at || leaping) return; leaping = 1; queue = 0; cv.classList.add('dim'); lab.classList.remove('on'); frames.forEach(o => { o.f.on = false; o.f.classList.remove('on'); }); bar(i); setTimeout(() => { at = i; Space.jump(i, .8); Sound.move(frames[i], 1, true); cv.classList.remove('dim'); leaping = 0; }, 240);
+    if (i === at || leaping) return; leaping = 1; queue = 0; cv.classList.add('dim'); lab.classList.remove('on'); frames.forEach(o => { o.f.on = false; o.f.classList.remove('on'); }); bar(i); setTimeout(() => { at = i; Space.jump(i, .8); Sound.move(frames[i], 1); cv.classList.remove('dim'); leaping = 0; }, 240);
   }
-  if (live) Space.land = () => { landed = performance.now(); Sound.land(at, partOf(at)); if (queue) { const d = queue; queue = 0; if (at + d >= 0 && at + d <= last()) step(d); } };
+  if (live) Space.land = () => { landed = performance.now(); Sound.land(at, frames[at]); if (queue) { const d = queue; queue = 0; if (at + d >= 0 && at + d <= last()) step(d); } };
   addEventListener('wheel', e => {
     if (e.ctrlKey || !live || !story) return; const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? innerHeight : 1), m = Math.abs(d); if (m < Math.abs(e.deltaX)) return;
     if (now - w.t > 190) w = { mine: home(), used: false, sum: 0, soft: 0 }; w.t = now; if (!w.mine || !home()) return; // a scroll that began further down the page never moves the story
@@ -74,6 +74,9 @@
   });
   if (live && matchMedia('(hover:hover)').matches) { addEventListener('pointermove', e => { if (e.pointerType === 'mouse') Space.point(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); }, { passive: true }); document.addEventListener('pointerleave', () => Space.away()); }
   if (live) Space.rest = rest;
+  /* the picture makes its own sounds, from the side it is on. Click or tap it, and it plays again. */
+  const inside = e => { const s = frames[at], R = s?.pic && s.room; if (!R || !home() || Space.moving || e.target.closest('a,button,nav,dialog')) return false; const x = e.clientX - root.clientWidth / 2, y = cv.clientHeight / 2 - e.clientY; return Math.abs(x - R.x) < R.w / 2 && Math.abs(y - R.y) < R.h / 2; };
+  if (live) { Space.cue = (name, n) => Sound.cue(name, n, innerWidth < innerHeight * .8 ? 0 : .3); addEventListener('click', e => { if (inside(e)) Space.replay(at); }); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') root.classList.toggle('again', inside(e)); }, { passive: true }); }
 
   /* ---- "Read it in full": one part at a time ---- */
   let part = 0;
@@ -104,8 +107,8 @@
   /* ---- sound: always off until someone asks for it ---- */
   function sound() {
     const b = $('#snd'), c = $('.f.ttl .s'); if (!b) return; if (calm) { b.remove(); return; }
-    const say = () => { const on = Sound.on; b.setAttribute('aria-pressed', on); b.title = on ? 'Turn sound off' : 'Turn sound on'; const i = $('.ask'); if (i) i.textContent = on ? 'Sound is on' : 'Turn sound on'; };
-    if (live && story && here.replace(/#.*/, '').match(/(index\.html|\/)$/)) { const i = document.createElement('button'); i.type = 'button'; i.className = 'ask'; c.append(i); i.onclick = () => { Sound.set(!Sound.on); say(); }; } b.onclick = () => { Sound.set(!Sound.on); say(); }; say();
+    const say = () => { const on = Sound.on; b.setAttribute('aria-pressed', on); b.title = on ? 'Turn sound off' : 'Turn sound on'; const i = $('.ask'); if (i) i.textContent = on ? 'Start' : 'Start with sound'; };
+    if (live && story && here.replace(/#.*/, '').match(/(index\.html|\/)$/)) { const i = document.createElement('button'); i.type = 'button'; i.className = 'ask'; c.append(i); i.onclick = () => { if (!Sound.on) Sound.set(true, true); say(); if (!at) step(1); }; } b.onclick = () => { Sound.set(!Sound.on); say(); }; say();
   }
   document.addEventListener('click', e => { const b = e.target.closest('a,button'); if (b && !b.closest('#chap,#snd,.ask,.more,.x') && b !== next) Sound.tap(); }, true);
 
