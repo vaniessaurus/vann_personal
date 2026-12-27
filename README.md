@@ -2,11 +2,17 @@
 
 My internship at Tupai AI, 10 August 2026 to 22 March 2027.
 
-**This project is private. Nothing here is on the internet yet.**
+**This project is private. The website is not public yet.**
 
 ## See the website
 
-Download the project, open the folder and double-click `index.html`.
+Open the private link: https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC (only I can open it, when I'm logged in to Claude).
+
+Or download the project, extract the ZIP, open the folder and double-click `index.html`. Use this way to print the logbook, because printing doesn't work on the private link.
+
+## Change the website with Claude
+
+Open Claude Code, choose this project, and say what to change in normal words. Claude changes the files here, saves them, and updates the same private link (`tools/one_page.py` packs the site into the one file the link needs).
 
 ## What is in here
 
