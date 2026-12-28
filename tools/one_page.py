@@ -35,7 +35,7 @@ h = re.sub(r'<script src.*?</script>\n?', '', h)
 h = re.sub(r'<link rel="(canonical|apple-touch-icon)".*?>\n|<meta (?:property="og:|name="twitter:).*?>\n', '', h)
 css += '.phone{scrollbar-width:none}.phone::-webkit-scrollbar{display:none}'  # a phone has no scroll bar
 h = h.replace('</title>', '</title>\n' + about, 1).replace('</head>', '<style>' + css + '</style></head>', 1)
-code = ''.join('<script>' + read('assets/' + f) + '</script>' for f in sorted('moves/' + m for m in os.listdir('assets/moves')) + ['sound.js', 'light.js', 'glass.js', 'site.js'])
+code = ''.join('<script>' + read('assets/' + f) + '</script>' for f in ['sound.js', 'light.js', 'fly.js', 'glass.js', 'site.js'])
 i = h.rindex('</body>')
 h = h[:i] + '<script>window.HOSTED=1;if(window.name==="phone")document.documentElement.classList.add("phone");window.PAGES=' + data + '</script>' + code + h[i:]
 open(out, 'w', encoding='utf8').write(h)

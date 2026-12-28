@@ -41,24 +41,22 @@ window.Sound = (() => {
     if (deep) air(t, up * .9, down * 1.05, { v: .5 * v * deep, buf: low, type: 'lowpass', q: .7, a: 130, b: 480, c: 90, from: from * .4, to: to * .4, room: .1 });
     if (top) air(t + up * .25, up * .8, down * .7, { v: .3 * v * top, type: 'highpass', q: .5, a: 5200, b: 3400, c: 7600, from: from * 1.2, to: to * 1.2, room });
   }
-  const GO = { // each way of moving has its own swoosh. t: now, T: how long it takes, d: forward or back
-    in(t, T) { swoosh(t, T * .95, { peak: .5, a: 220, b: 2300, c: 420, room: .45 }); tone(70, t, { v: .16, up: T * .48, down: T * .3, to: 190, type: 'triangle', pan: 0, room: .3 }); thump(t + T * .56, .6, 92, .55); }, // pulled in: it rises, and then opens
-    out(t, T) { thump(t + .02, .3, 140, .25); swoosh(t, T * .95, { peak: .22, a: 2300, b: 1500, c: 170, room: .45 }); tone(230, t, { v: .14, up: .08, down: T * .7, to: 62, type: 'triangle', pan: 0, room: .3 }); }, // pushed out: it falls away
-    tide(t, T, d) { swoosh(t, T, { v: .9, peak: .42, a: 240, b: 900, c: 200, from: -.6 * d, to: .6 * d, wob: .35, wf: 5, room: .4 }); swoosh(t + T * .22, T * .85, { v: .55, peak: .4, a: 500, b: 2400, c: 400, from: .5 * d, to: -.4 * d, deep: 0, wob: .3, wf: 7, room: .5 }); }, // a wave, and the foam after it
-    cut(t, T, d) { click(t + .01, .5, 5200, .05, 0); air(t, .05, .32, { v: .5, q: 2.4, a: 2600, b: 6200, c: 3000, from: -.7 * d, to: .7 * d, room: .5 }); swoosh(t + T * .2, T * .72, { v: .95, peak: .4, a: 260, b: 1200, c: 220 }); }, // one clean slice, then it slides open
-    card(t, T, d) { swoosh(t + T * .16, T * .8, { v: 1, peak: .5, a: 360, b: 2100, c: 700, from: -.1 * d, to: .85 * d, wob: .5, wf: 21 }); click(t + .02, .2, 1600, .05, 0); }, // paper, picked up and thrown
-    deal(t, T, d) { swoosh(t, T * .84, { v: 1, peak: .62, a: 420, b: 2200, c: 500, from: .85 * d, to: 0, wob: .5, wf: 23 }); air(t + T * .74, .004, .13, { v: .55, type: 'lowpass', a: 2200, b: 1500, c: 300, from: 0, to: 0 }); thump(t + T * .74, .5, 130, .18); }, // thrown in, and it lands flat
-    bars(t, T, d) { swoosh(t, T * .9, { v: .72, peak: .5, a: 240, b: 1400, c: 300 }); for (let i = 0; i < 6; i++) { const q = t + T * (.1 + i * .1); thump(q, .26, 120 + i * 16, .13, (i / 5 - .5) * 1.2 * d); tone(NOTE[i] , q, { v: .1, down: .16, type: 'triangle', pan: (i / 5 - .5) * 1.2 * d }); } }, // columns, rising one after another
-    tiles(t, T, d) { swoosh(t, T * .9, { v: .7, peak: .5, a: 300, b: 1700, c: 400 }); for (let i = 0; i < 20; i++) { const p = Math.pow(i / 20, .75); click(t + T * (.06 + .62 * p) + Math.random() * .012, .16 + .1 * Math.random(), 1500 + 2600 * p, .018, (Math.random() - .5) * 1.4); } }, // small squares, snapping into place
-    swap(t, T) { swoosh(t, T * .78, { v: .95, peak: .36, a: 420, b: 1700, c: 380, from: -.35, to: .35, deep: .6 }); }, // one breath
-    fall(t, T) { swoosh(t, T * .9, { peak: .55, a: 1700, b: 900, c: 200, wob: .2, wf: 11 }); tone(520, t, { v: .08, up: T * .2, down: T * .5, to: 110, pan: 0, room: .4 }); thump(t + T * .7, .6, 100, .34); },
-    up(t, T) { swoosh(t, T * .92, { peak: .6, a: 260, b: 2100, c: 1200, wob: .2, wf: 11 }); tone(130, t, { v: .08, up: T * .5, down: T * .3, to: 560, pan: 0, room: .4 }); },
-    roll(t, T, d) { swoosh(t, T * .55, { v: .9, peak: .5, a: 300, b: 1300, c: 420, from: -.8 * d, to: .8 * d }); swoosh(t + T * .36, T * .6, { v: .8, peak: .45, a: 420, b: 1800, c: 240, from: .8 * d, to: -.5 * d }); },
-    turn(t, T, d, s) { swoosh(t, T * .92, { peak: .4, a: 340, b: 1650, c: 220, from: -s * d, to: s * d }); } // the page passes you, on the side it really passes you
+  const GO = { // each way of travelling has its own swoosh, and the names match fly.js. t: now, T: how long it takes, d: 1 or -1, the side you go to
+    dive(t, T) { swoosh(t, T * .95, { peak: .5, a: 220, b: 2300, c: 420, room: .45 }); tone(70, t, { v: .16, up: T * .48, down: T * .3, to: 190, type: 'triangle', pan: 0, room: .3 }); thump(t + T * .56, .6, 92, .55); }, // pulled in: it rises, and then opens
+    push(t, T) { thump(t + .02, .3, 140, .25); swoosh(t, T * .95, { peak: .22, a: 2300, b: 1500, c: 170, room: .45 }); tone(230, t, { v: .14, up: .08, down: T * .7, to: 62, type: 'triangle', pan: 0, room: .3 }); }, // pushed back: it falls away
+    fling(t, T, d) { swoosh(t + T * .08, T * .62, { v: 1.05, peak: .55, a: 340, b: 2500, c: 700, from: -.1 * d, to: .9 * d, wob: .4, wf: 19 }); swoosh(t + T * .5, T * .46, { v: .5, peak: .35, a: 900, b: 1300, c: 240, from: -.5 * d, to: 0 }); thump(t + T * .84, .45, 120, .2); }, // thrown, and caught
+    swing(t, T, d) { swoosh(t, T * .92, { peak: .42, a: 340, b: 1650, c: 220, from: -.85 * d, to: .85 * d }); }, // the page passes you, on the side it really passes you
+    floor(t, T) { swoosh(t, T * .9, { peak: .5, a: 1500, b: 1000, c: 180, wob: .2, wf: 9 }); tone(420, t, { v: .08, up: T * .24, down: T * .5, to: 100, pan: 0, room: .4 }); thump(t + T * .74, .6, 96, .36); }, // over the top, and down
+    sky(t, T) { swoosh(t, T * .92, { peak: .58, a: 240, b: 2000, c: 1300, wob: .2, wf: 9 }); tone(130, t, { v: .08, up: T * .52, down: T * .3, to: 520, pan: 0, room: .5 }); }, // underneath, and up
+    drop(t, T) { swoosh(t, T * .9, { v: 1.05, peak: .55, a: 1900, b: 900, c: 190, wob: .25, wf: 13 }); tone(560, t, { v: .09, up: T * .2, down: T * .5, to: 96, pan: 0, room: .4 }); thump(t + T * .72, .7, 100, .36); }, // you fall, and land
+    lift(t, T) { thump(t + .02, .35, 110, .2); swoosh(t, T * .88, { peak: .56, a: 280, b: 2500, c: 1400, wob: .2, wf: 13 }); tone(120, t, { v: .09, up: T * .46, down: T * .3, to: 620, pan: 0, room: .4 }); }, // shot straight up
+    whip(t, T, d) { swoosh(t + T * .06, T * .66, { v: 1.05, peak: .46, a: 480, b: 3000, c: 380, from: -.95 * d, to: .95 * d, top: 1.3 }); }, // fast, to the side
+    slide(t, T, d) { swoosh(t, T * .94, { v: .95, peak: .52, a: 300, b: 1500, c: 230, from: -.7 * d, to: .8 * d, wob: .3, wf: 6 }); tone(300, t + T * .1, { v: .05, up: T * .3, down: T * .4, to: 120, pan: .3 * d, room: .4 }); }, // down a slope
+    spiral(t, T, d) { [0, 1, 2].forEach(k => swoosh(t + T * k * .27, T * .46, { v: .72 + k * .1, peak: .5, a: 300 + k * 90, b: 1200 + k * 520, c: 260, from: (k % 2 ? .9 : -.9) * d, to: (k % 2 ? -.9 : .9) * d, deep: k ? .5 : 1 })); thump(t + T * .78, .5, 96, .4); }, // round and round your head
+    orbit(t, T, d) { swoosh(t, T, { v: .9, peak: .42, a: 240, b: 900, c: 200, from: -.6 * d, to: .8 * d, wob: .3, wf: 5, room: .4 }); swoosh(t + T * .34, T * .66, { v: .6, peak: .4, a: 500, b: 2400, c: 400, from: .8 * d, to: -.4 * d, deep: 0, room: .5 }); } // it goes round behind you
   };
-  GO.unroll = GO.roll; GO.sky = GO.up; GO.floor = GO.fall; const SIDE = { left: -.85, west: -.85, right: .85, east: .85, corner: .7, behind: .6 };
 
-  /* ---- what the pictures are doing. The names match the cues in pictures.js; n counts them up. ---- */
+  /* ---- what the pictures are doing. The names match the last word of data-in in the pages; n counts them up. ---- */
   const DO = {
     pop(t, n = 0) { const f = 330 * Math.pow(1.19, n); tone(f, t, { v: .72, up: .003, down: .1, to: f * 2.3 }); click(t, .12, 1800, .012); },
     tick(t, n = 0) { tone(NOTE[Math.min(12, n + 5)], t, { v: .5, up: .002, down: .09, type: 'triangle' }); click(t, .2, 3000, .012); },
@@ -106,8 +104,8 @@ window.Sound = (() => {
     move(s, d) {
       if (!ready()) return; const t = now(), T = (s.T || 1600) / 1000;
       if (s.cue === 'scared') { swoosh(t, T, { v: .6, peak: .4, a: 160, b: 420, c: 110, top: .2, room: .6 }); for (const k of [0, 1]) { const q = t + T * .62 + k * .98; beat(q, .7); beat(q + .27, .46); } return; } // two heartbeats
-      if (s.cue === 'anyway') { GO.out(t, T); thump(t + T * .5, .6, 80, .6); [0, 3, 5, 7, 8].forEach((n, i) => { tone(NOTE[n] / 2, t + T * .48 + i * .05, { v: .13, up: .28, down: 2.2, type: 'triangle', lp: 1500, pan: (i - 2) * .22, room: .7 }); tone(NOTE[n], t + T * .5 + i * .05, { v: .1, up: .3, down: 2, pan: (2 - i) * .22, room: .7 }); }); return; } // and it opens up
-      (GO[s.move] || GO.turn)(t, T, d, SIDE[s.move] || .7);
+      if (s.cue === 'anyway') { GO.push(t, T); thump(t + T * .5, .6, 80, .6); [0, 3, 5, 7, 8].forEach((n, i) => { tone(NOTE[n] / 2, t + T * .48 + i * .05, { v: .13, up: .28, down: 2.2, type: 'triangle', lp: 1500, pan: (i - 2) * .22, room: .7 }); tone(NOTE[n], t + T * .5 + i * .05, { v: .1, up: .3, down: 2, pan: (2 - i) * .22, room: .7 }); }); return; } // and it opens up
+      (GO[s.move] || GO.swing)(t, T, d);
     },
     /* it lands: a soft weight. If the page has no picture of its own, one quiet note as well, and the notes climb as the story goes on */
     land(i, s) { if (!ready()) return; const t = now(); thump(t, .5, 112, .16); click(t, .16, 650, .04, 0); if (s && !s.pic && !s.cue) wood(NOTE[i % 6] * 2, t, .16, 0); },

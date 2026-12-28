@@ -1,9 +1,10 @@
 /* from_canvas.js: brings the design canvas (the "prototype" page inside Claude) to the website.
-   node tools/from_canvas.js FOLDER   FOLDER holds the canvas files: Main.dc.html, Week02.dc.html, site/moves.js and so on.
-   It rewrites what is inside <div id="page"> in every page, and assets/moves. Titles and descriptions stay as they are.
+   node tools/from_canvas.js FOLDER   FOLDER holds the canvas files: Main.dc.html, Week02.dc.html and so on.
+   It rewrites what is inside <div id="page"> in every page. Titles and descriptions stay as they are.
+   Afterwards, run python3 tools/pictures.py, so every picture is the clean one.
    IMPORTANT: words that were changed on the website by hand, and not on the canvas, would be lost.
    It lists every line that changes, so read that list before saving. */
-const fs = require('fs'), path = require('path'), vm = require('vm'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), FROM = path.resolve(process.argv[2] || 'canvas');
 
 const PAGES = { Main: 'index.html', Internship: 'internship.html', AboutTupai: 'tupai.html', Logbook: 'logbook.html', Reports: 'reports.html', Projects: 'projects.html', MiniProjects: 'mini-projects.html', Skills: 'skills.html', Reflection: 'reflection.html', Gallery: 'gallery.html', Appendix: 'appendix.html' };
@@ -38,15 +39,15 @@ function convert([src, menu, name, PAGES]) {
   const html = e => e ? tidy(e).outerHTML : '', at = $('dc-import', board)?.getAttribute('at') || '', nav = $('header.nav', parse(menu));
   for (const a of $$('.links a', nav)) { if ((a.getAttribute('aria-current') || '').includes('is.' + at + ' ')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   tidy(nav); $('.links', nav).id = 'links'; $('.mb', nav).setAttribute('aria-controls', 'links');
-  const L = ['<a class="skip" href="#main">Skip to the content</a>', `<div class="board${board.matches('.first-black') ? ' first-black' : ''}"${$('[data-m]', board) ? ` data-moves="${name.toLowerCase()}"` : ''}>`, `<div class="menu">${nav.outerHTML.split('\n').join('')}</div>`, '<main id="main">'];
+  const L = ['<a class="skip" href="#main">Skip to the content</a>', `<div class="board${board.matches('.first-black') ? ' first-black' : ''}">`, `<div class="menu">${nav.outerHTML.split('\n').join('')}</div>`, '<main id="main">'];
   const story = $('.story', board), sheet = $('.sheet', board), log = $('.log', board);
   if (story) L.push('<section class="story" aria-label="Story">', ...$$('.scr', story).map(html), '</section>');
   if (name === 'Gallery') $$('.slots', board).forEach(e => e.classList.add('soon'));
   $$('.after', board).forEach(e => L.push(html(e)));
-  if (log) return { L, bad, log: html($('.lh', log)), end: html($('.end', board)), m: [] };
+  if (log) return { L, bad, log: html($('.lh', log)), end: html($('.end', board)) };
   if (sheet) { sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); L.push(html(sheet)); }
   L.push('</main>'); for (const s of ['.more', '.next', '.end']) if ($(s, board)) L.push(html($(s, board)));
-  L.push('</div>'); return { L, bad, m: $$('[data-m]', board).map(e => e.dataset.m) };
+  L.push('</div>'); return { L, bad };
 }
 function week([src, n]) {
   const d = new DOMParser().parseFromString(src, 'text/html'), w = d.querySelector('.wk'), h = w.querySelector('h2');
@@ -61,8 +62,7 @@ const logbook = (out, W) => [...out.L, '<div class="log">', out.log, '<nav class
   ...W.map(w => w.html), W[W.length - 1].more, '<div class="pn"><button type="button" id="pv"></button><button type="button" id="nw"></button></div></div></div>', '</main>', out.end, '</div>'];
 
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage(), menu = inside(read('Menu.dc.html')), problems = [], box = { window: {} };
-  vm.runInNewContext(read('site/moves.js'), box); const MOVES = box.window.Moves; fs.mkdirSync(path.join(ROOT, 'assets/moves'), { recursive: true });
+  const b = await chromium.launch(), p = await b.newPage(), menu = inside(read('Menu.dc.html')), problems = [];
   const weeks = ['01', ...fs.readdirSync(FROM).map(f => /^Week(\d+)\.dc\.html$/.exec(f)).filter(Boolean).map(m => m[1]).sort()];
   for (const [name, file] of Object.entries(PAGES)) {
     const out = await p.evaluate(convert, [inside(read(name + '.dc.html')), menu, name, PAGES]); let L = out.L;
@@ -74,7 +74,6 @@ const logbook = (out, W) => [...out.L, '<div class="log">', out.log, '<nav class
     const now = old.slice(0, i) + '<div id="page">\n' + html + '\n' + old.slice(j), A = new Set(words(old.slice(i))), Z = new Set(words(now.slice(i)));
     for (const l of A) if (!Z.has(l)) console.log(file + '  gone: ' + l.slice(0, 150)); for (const l of Z) if (!A.has(l)) console.log(file + '  new:  ' + l.slice(0, 150));
     if (now !== old) fs.writeFileSync(where, now);
-    if (out.m.length) { const q = {}; for (const m of out.m) if (MOVES[m]) q[m] = MOVES[m]; fs.writeFileSync(path.join(ROOT, 'assets/moves', name.toLowerCase() + '.js'), `/* how each piece of each picture on ${file} moves. Made by tools/from_canvas.js. */\nwindow.Moves = Object.assign(window.Moves || {}, ${JSON.stringify(q)});\n`); }
   }
   await b.close(); problems.forEach(m => console.log('PROBLEM ' + m)); console.log(Object.keys(PAGES).length + ' pages, ' + problems.length + ' problems');
 })();

@@ -41,7 +41,7 @@ They are copies. They don't update by themselves: ask Claude to update them.
 | `reports.html` and the `reports` folder | The list of reports, and one page for each report |
 | `projects.html` and the `projects` folder | The list of projects, and one page for each project |
 | `mini-projects.html`, `skills.html`, `reflection.html`, `gallery.html`, `appendix.html` | The other pages |
-| `assets` | The font, the colours, sizes and glass (`style.css`), the sounds (`sound.js`), the light and the glass (`light.js`, `glass.js`), how each picture moves (the `moves` folder) and everything that can be clicked (`site.js`). You can leave this folder alone |
+| `assets` | The font, the colours, sizes and glass (`style.css`), the sounds (`sound.js`), the light (`light.js`), the flights from screen to screen (`fly.js`), how the picture leans towards your pointer (`glass.js`) and everything that can be clicked (`site.js`). You can leave this folder alone |
 | `tools` | Things Claude uses to build the site. Visitors never see them |
 
 ## Change some words
@@ -92,9 +92,28 @@ One scroll, swipe or key press moves one screen, and it holds there. Each screen
 - `class="s"` explains the big line.
 - `class="pic"` is the picture that shows what the sentence says. Every shape and word in it is real, too. Anyone can click or tap a picture to play it again.
 
-**The look.** Backgrounds are black or white with a slow light behind them. Orange is only for accents, because words on orange are hard to read. The shapes are glass: they keep their own colour, and `style.css` adds the light on them. In Chrome and Edge the glass really bends what is behind it. In other browsers it is frosted.
+**The look.** Backgrounds are black or white with a slow light behind them. Orange is only for accents, because words on orange are hard to read. The shapes are glass: they keep their own colour, and `style.css` adds the light on them.
 
-**The movement.** `data-move` is how you travel to the screen: `in`, `out`, `tiles`, `bars`, `tide`, `cut`, `card`, `deal`, `swap`, `left`, `right`, `up`, `fall`, `floor`, `sky`, `east`, `west`, `corner`, `roll` or `unroll`. After a full stop, you can add how the letters arrive: `rise`, `gather`, `comb`, `bend`, `wave`, `lines`, `fade` or `write`. Try not to use the same one twice in a story.
+**The movement.** All the screens of a story hang in one deep space, and you fly from one to the next. `data-move` says how you fly to that screen:
+
+| Word | What it does |
+| --- | --- |
+| `dive` | Pulls you in, right through the full stop of the screen before. With `dive pic` you go through its picture |
+| `push` | Pushes you back, and the next screen comes over your shoulder |
+| `fling` | Throws you into a far corner. Add `left` or `right`, and `up` or `down` |
+| `swing` | Takes you round a corner. Add `left` or `right` |
+| `floor`, `sky` | Over the top and down to the floor, or underneath and up |
+| `drop`, `lift` | You fall, or you shoot straight up |
+| `whip` | A fast look to the side. Add `left` or `right` |
+| `slide` | Down a slope. Add `left` or `right` |
+| `spiral` | A corkscrew, down into the next screen. Add `left` or `right` |
+| `orbit` | All the way round to the back. Add `left` or `right` |
+
+Try not to use the same one twice in a row. `data-spot="right"` goes on a screen that has its words on the right, so the light moves out of their way.
+
+**The pictures.** All of them are drawn by `tools/pictures.py`, so they share the same shapes and corners. Change a picture there, then run `python3 tools/pictures.py`. In the page, `data-in="pop 0.4 0.6 tick"` says what a piece does when you arrive: what, when it starts, how long it takes (in seconds), and its sound.
+
+**Speed.** The graphics chip does the moving. The website also watches how fast the computer is, and does less on a slow one.
 
 New screens and new pictures are easiest to make on the prototype, or by asking Claude.
 
