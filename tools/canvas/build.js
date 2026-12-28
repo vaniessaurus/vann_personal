@@ -1,6 +1,8 @@
 /* build.js: turns the website into the editable design canvas.
    node tools/canvas/build.js FOLDER   writes every page into FOLDER/project, ready to be sent to the design canvas.
    Every word, shape and colour becomes real, so it can be edited there. Nothing on the website changes.
+   This made the first canvas. It reads the website the way it was in commit d6963dc (its drawings are kept in first-version/).
+   Since then the canvas has been the original for the look: tools/from_canvas.js brings it to the website.
    IMPORTANT: once someone has edited the canvas, do not send these files over it again. That would undo their changes. */
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../..'), OUT = path.resolve(process.argv[2] || 'canvas'), P = path.join(OUT, 'project'), T = path.join(OUT, 'test');

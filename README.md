@@ -25,11 +25,11 @@ Open Claude Code, choose this project, and say what to change in normal words. C
 
 Three private pages inside Claude show the same site. Only I can open them, and printing doesn't work there:
 
-- [prototype](https://claude.ai/artifact/4sDHLYmRkgTpN5PAoKZpQL): a Design canvas where every word, shape and picture can be edited by hand, and played like the real site. `node tools/canvas/build.js FOLDER` made its first version from the website. The canvas has its own look (liquid glass on black and white, orange only as an accent), which the website does not have yet: it lives in `light.js`, `glass.js` and `glass.css` in `tools/canvas/`. Edits on the canvas stay on the canvas: they do not change the website, and building it again would not include them, so never send a new build over it without copying those edits first.
+- [prototype](https://claude.ai/artifact/4sDHLYmRkgTpN5PAoKZpQL): a Design canvas where every word, shape and picture can be edited by hand, and played like the real site. Edits there stay there until I ask Claude to bring them to the website. Claude does that with `node tools/from_canvas.js FOLDER`, which first lists every line that would change, so words changed only on the website don't get lost.
 - [mockup previews](https://claude.ai/artifact/MBBoiu1ek8oz3JnpDUQoKa): a desktop tab and a mobile tab. `tools/one_page.py` makes its files.
 - [drafts](https://claude.ai/artifact/3UCr4oi6DiTsQfqZXmUYzC): the site by itself.
 
-They are copies. Changing something there doesn't change the website, and they don't update by themselves: ask Claude to update them.
+They are copies. They don't update by themselves: ask Claude to update them.
 
 ## What is in here
 
@@ -41,12 +41,14 @@ They are copies. Changing something there doesn't change the website, and they d
 | `reports.html` and the `reports` folder | The list of reports, and one page for each report |
 | `projects.html` and the `projects` folder | The list of projects, and one page for each project |
 | `mini-projects.html`, `skills.html`, `reflection.html`, `gallery.html`, `appendix.html` | The other pages |
-| `assets` | The font, the colours and sizes (`style.css`), the sounds (`sound.js`), the drawn pictures (`pictures.js`) and the moving parts (the other `.js` files). You can leave this folder alone |
+| `assets` | The font, the colours, sizes and glass (`style.css`), the sounds (`sound.js`), the light and the glass (`light.js`, `glass.js`), how each picture moves (the `moves` folder) and everything that can be clicked (`site.js`). You can leave this folder alone |
+| `tools` | Things Claude uses to build the site. Visitors never see them |
 
 ## Change some words
 
 Open the page on GitHub, click the pencil, change the words between the tags, then click **Commit changes**.
 You will see each sentence twice when it is one of the big lines: once near the top (the big line) and once lower down (the full version).
+A big line has `<br>` where it starts a new line. If your new words are longer or shorter, move the `<br>` or take it out. If something looks wrong afterwards, ask Claude to tidy it.
 
 ## Finish a missing part
 
@@ -56,10 +58,10 @@ Search the project for `PLACEHOLDER`. Each one says what is needed. Visitors can
 
 1. Put the picture in `assets/pictures`.
 2. Find `Picture coming soon` on the page where it belongs. On a project page, visitors don't see the empty frame until it has a picture.
-3. Change `<div><span>Picture coming soon</span></div>` to:
+3. Change that whole piece, from `<div class="g` up to `Picture coming soon</div>`, to:
 
 ```html
-<div><img src="../assets/pictures/my-picture.jpg" alt="Say what is in the picture"></div>
+<img src="../assets/pictures/my-picture.jpg" alt="Say what is in the picture">
 ```
 
 On `gallery.html`, leave out the `../` at the start.
@@ -72,54 +74,29 @@ Everything is in `logbook.html`. When the last week is in, delete the line that 
 
 1. Find `<article class="wk" id="week-19"`. Copy from there down to the next `</article>`, and paste it right below.
 2. In the copy, change `week-19` to `week-20`, `w19` to `w20` (it appears twice), and then the words.
-3. Each day has a big number beside it, written as `data-n="14"`. Change it to the new date.
+3. Each day has a big number beside it, written as `<span class="n">14</span>`. Change it to the new date.
 4. A supervisor's comment about one day looks like `<p class="say"><b>Supervisor’s Comment:</b> ...</p>`. Delete that line if a day has no comment.
 5. Near the top, find the line with `#week-19`. Copy it, paste it after itself, and change it to week 20.
-6. In `internship.html`, change `data-done="19"` to `data-done="20"`, and change "19 are written up in my logbook, day by day. 13 are still to come."
+6. In `internship.html`, change "19 are written up in my logbook, day by day. 13 are still to come." The picture beside it colours in one square for each finished week. Ask Claude to colour the next one.
+
+Or just send Claude the new week and it does all of this.
 
 To give the logbook to a lecturer: open the page, click **Show all weeks**, then **Print or save as PDF**.
 
 ## How the story pages work
 
-One scroll, swipe or key press moves one page, and it holds there. Each page is one part of the story and looks like this:
+One scroll, swipe or key press moves one screen, and it holds there. Each screen is one part of the story, and its words are plain text in the page:
 
-```html
-<article class="f" data-bg="black" data-move="tide.lines" data-picture="list">
-  <p class="k">The media rabbit hole</p>
-  <p class="t">Media is a broad field. That’s <b>exactly what I like</b> about it.</p>
-  <p class="s">One or two sentences that explain the big line.</p>
-  <ul class="d"><li>Social media</li><li>Advertising</li></ul>
-</article>
-```
+- `class="k"` is the name of the chapter. Screens next to each other with the same name make one piece of the row at the bottom.
+- `class="t"` is the big line. The words to colour are inside `<span style="color: ...">`.
+- `class="s"` explains the big line.
+- `class="pic"` is the picture that shows what the sentence says. Every shape and word in it is real, too. Anyone can click or tap a picture to play it again.
 
-- `k` is the name of the chapter. Pages next to each other with the same name make one piece of the row at the bottom.
-- `t` is the big line. Put `<b>` around the few words to colour. The full stop at the end is coloured for you.
-- `s` explains the big line. `d` holds the words that go inside the picture, such as the lines of a list.
-- `data-bg` is the colour: `white`, `black` or `orange`. Backgrounds are always plain.
-- Title pages have `class="f ttl"` and sit in the middle. Every other page starts from the same left edge.
+**The look.** Backgrounds are black or white with a slow light behind them. Orange is only for accents, because words on orange are hard to read. The shapes are glass: they keep their own colour, and `style.css` adds the light on them. In Chrome and Edge the glass really bends what is behind it. In other browsers it is frosted.
 
-**The pictures.** Each page can have one simple drawing that shows what the sentence says. `data-picture` is its name, and they are all drawn in `assets/pictures.js`:
+**The movement.** `data-move` is how you travel to the screen: `in`, `out`, `tiles`, `bars`, `tide`, `cut`, `card`, `deal`, `swap`, `left`, `right`, `up`, `fall`, `floor`, `sky`, `east`, `west`, `corner`, `roll` or `unroll`. After a full stop, you can add how the letters arrive: `rise`, `gather`, `comb`, `bend`, `wave`, `lines`, `fade` or `write`. Try not to use the same one twice in a story.
 
-| Name | What it draws |
-|---|---|
-| `pass` `nameplate` | An intern pass, a President nameplate |
-| `list` `checklist` `facts` | Lines that appear one by one, boxes that get ticked, small cards |
-| `attention` `apps` `camera` `chat` `voices` `megaphone` | Phones, a camera, messages, people talking |
-| `apart` `join` `halves` `middle` `versus` | Two things kept apart, joined, split or compared |
-| `cycle` `routes` `map` `signpost` | A process that goes round, several ways to one place, a map, a sign |
-| `search` `browser` `dashboard` `magnifier` | A search box, a web page, numbers on a screen, a closer look |
-| `days` `planner` `weeks` `countdown` `stopwatch` | An office week, a week plan, all 32 weeks, days left, a timer |
-| `exercise` `tries` `exam` `teachers` `storybook` | A Maths question, wrong answers before the right one, an exam paper, ways to teach, a storybook |
-| `dream` `sprout` `heart` `door` `untangle` `loading` | A big dream, something growing, something I love, an open door, a knot coming loose, still loading |
-| `interview` `approved` `tools` `pileup` `bars` | An interview, a stamp, a set of tools, work piling up, a bar chart |
-
-Only use a picture that says the same thing as the sentence. Leave `data-picture` out for a page with words only. Anyone can click or tap a picture to play it again.
-
-**The movement.** `data-move` is how you travel to the page. Try not to use the same one twice in a story.
-- These need a different colour from the page before: `in` (through the full stop), `out` (pull back until the page before becomes the full stop), `tiles` (squares spread out from the full stop), `bars` (columns rise), `tide` (a wave), `cut` (the page is sliced open), `card` (the old page is thrown away), `deal` (the new page is thrown in).
-- `swap` needs the same colour: only the letters change.
-- These turn or move the view: `left`, `right`, `up`, `fall`, `floor`, `sky`, `east`, `west`, `corner`, `roll`, `unroll`, `behind`.
-- After a full stop, you can add how the letters arrive: `rise`, `gather`, `comb`, `bend`, `wave`, `lines` or `write`.
+New screens and new pictures are easiest to make on the prototype, or by asking Claude.
 
 ## The sounds
 
@@ -131,7 +108,8 @@ To make everything louder or quieter, open `assets/sound.js` and change `VOLUME`
 
 ## If the site looks still
 
-Some computers are set to show less movement, and some browsers have their graphics turned off. Then the site shows a still version: the same pages and pictures, one under the other. The first page says why, and has a button to play the full version.
+Some computers are set to show less movement. Then the site shows a still version: the same screens and pictures, one under the other. The first screen says why, and has a button to play the full version.
+A slow computer gets simpler glass by itself, so the site stays smooth.
 Anyone can also click **Turn movement off** or **Turn movement on** at the very bottom of every page.
 
 The font is Onest, free to use under the SIL Open Font License (`assets/onest-license.txt`).
